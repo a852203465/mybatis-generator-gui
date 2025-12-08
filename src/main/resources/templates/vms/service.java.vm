@@ -6,6 +6,7 @@ import ${package.Entity}.${entity};
 import ${package.Vo}.${entity}VO;
 import ${package.Dto}.${entity}DTO;
 import ${superServiceClassPackage};
+import java.util.List;
 #end
 
 /**
@@ -37,6 +38,13 @@ public interface ${table.serviceName} extends ${superServiceClass}<${entity}> {
      * @param ${entity.substring(0,1).toLowerCase()}${entity.substring(1)}DTO 修改${table.comment}参数
      */
     void update${entity}(${entity}DTO ${entity.substring(0,1).toLowerCase()}${entity.substring(1)}DTO);
+
+    /**
+    * 批量删除${table.comment}
+    * @param ids 主键ID
+    */
+    void delete${entity}ByIds(List<Long> ids);
+
     #end
 
 

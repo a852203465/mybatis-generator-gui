@@ -1,8 +1,8 @@
 package cn.darkjrong.mybatis.generator.controller;
 
-import cn.darkjrong.mybatis.generator.controller.base.BaseFxController;
 import cn.darkjrong.mybatis.generator.common.domain.CustomTableColumn;
 import cn.darkjrong.mybatis.generator.common.utils.AlertUtils;
+import cn.darkjrong.mybatis.generator.controller.base.BaseFxController;
 import cn.hutool.core.collection.CollectionUtil;
 import com.github.spring.boot.javafx.stereotype.ViewController;
 import javafx.collections.ObservableList;

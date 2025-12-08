@@ -18,6 +18,7 @@ import com.xdcplus.core.lang.constants.NumberConstant;
 import com.github.pagehelper.PageInfo;
 import cn.hutool.core.bean.BeanUtil;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 #end
 
 import org.springframework.stereotype.Service;
@@ -55,6 +56,15 @@ public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.m
         return this.objectConversion(this.getById(id));
     }
 
+    @Override
+    @Transactional(rollbackFor = RuntimeException.class)
+    public void delete${entity}ByIds(List<Long> ids) {
+        if (ids != null && !ids.isEmpty()) {
+            ids.forEach(this::delete);
+        }
+    }
+
+    @Override
     public PageVO<${entity}VO> page(PageDTO pageDTO) {
         ${entity}Query query = new ${entity}Query();
         BeanUtil.copyProperties(pageDTO, query);

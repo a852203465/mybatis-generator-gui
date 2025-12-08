@@ -19,6 +19,8 @@ import com.xdcplus.pager.vo.PageVO;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.NotEmpty;
+import java.util.List;
 #end
 
 #if(${restControllerStyle})
@@ -88,6 +90,14 @@ public class ${table.controllerName} {
         return ResponseVO.success();
     }
 
+    @ApiOperation("批量删除${table.comment}")
+    @DeleteMapping(value = "/batch", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseVO<Void> delete${entity}ByIds(@RequestBody @Valid @NotEmpty(message = "主键ID集合不能为空") List<Long> ids) {
+        log.info("delete${entity}ByIds {}", ids);
+        ${table.serviceName.substring(0,1).toLowerCase()}${table.serviceName.substring(1)}.delete${entity}ByIds(ids);
+        return ResponseVO.success();
+    }
+
     @ApiOperation("查询${table.comment}")
     @PostMapping(value = "/get", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseVO<PageVO<${entity}VO>> find${entity}(@RequestBody @Valid ${entity}FilterDTO filterDTO) {
@@ -104,6 +114,7 @@ public class ${table.controllerName} {
         log.info("find${entity}ById {}", id);
         return ResponseVO.success(${table.serviceName.substring(0,1).toLowerCase()}${table.serviceName.substring(1)}.queryById(id));
     }
+
 
 
     #end
