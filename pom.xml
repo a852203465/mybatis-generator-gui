@@ -92,7 +92,8 @@
         <dependency>
             <groupId>com.xdcplus</groupId>
             <artifactId>xdctool-mybatis</artifactId>
-            <version>6.1.0</version>
+<!--            <version>6.1.0</version>-->
+            <version>6.5.4</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

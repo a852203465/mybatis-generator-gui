@@ -11,7 +11,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import javax.validation.Valid;
 import org.springframework.http.MediaType;
-import com.xdcplus.exceptions.domain.ResponseVO;
+import com.xdcplus.core.domain.ResponseVO;
 import ${package.Dto}.${entity}DTO;
 import ${package.Dto}.${entity}FilterDTO;
 import ${package.Vo}.${entity}VO;

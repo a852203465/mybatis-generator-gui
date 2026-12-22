@@ -37,7 +37,7 @@ mybatis-plus:
 
 pagehelper:
   helperDialect: sqlite
-  reasonable: true
+  reasonable: false
   supportMethodsArguments: true
   params: count=countSql
 

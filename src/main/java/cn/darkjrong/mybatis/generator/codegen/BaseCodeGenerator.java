@@ -7,8 +7,12 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.generator.FastAutoGenerator;
 import com.baomidou.mybatisplus.generator.config.DataSourceConfig;
 import com.baomidou.mybatisplus.generator.config.OutputFile;
+import com.baomidou.mybatisplus.generator.config.PackageConfig;
+import com.baomidou.mybatisplus.generator.config.builder.ConfigBuilder;
+import com.baomidou.mybatisplus.generator.config.builder.CustomFile;
 import com.baomidou.mybatisplus.generator.config.builder.Service;
 import com.baomidou.mybatisplus.generator.config.rules.DateType;
+import com.baomidou.mybatisplus.generator.engine.VelocityTemplateEngine;
 import com.xdcplus.mp.service.BaseService;
 import com.xdcplus.mp.service.impl.BaseServiceImpl;
 
@@ -28,19 +32,18 @@ public abstract class BaseCodeGenerator implements CodeGenerator {
     protected void autoGenerator(CodeGenParam param) {
         DataSourceConfig.Builder dsBuilder = new DataSourceConfig.Builder(getJdbcUrl(param), param.getUsername(), param.getPassword());
         dsBuilder.schema(param.getSchema());
+        String basePath = getPath(param.getProjectPath(), param.getJavaSourcePath(), param.getParentPath());
         FastAutoGenerator.create(dsBuilder)
                 .globalConfig(builder -> {
                     builder.author(param.getAuthor())
                             .disableOpenDir()
                             .dateType(DateType.SQL_PACK);
-                    if (param.getFileOverride()) builder.fileOverride();
                     builder.outputDir(getPath(param.getProjectPath(), param.getJavaSourcePath()));
                 })
                 .packageConfig((builder) -> {
                     builder.parent(param.getParentPath());
                     Map<OutputFile, String> pathInfos = new HashMap<>();
-                    pathInfos.put(OutputFile.mapperXml, getPath(param.getProjectPath(), param.getJavaResourcePath(), param.getMapperXmlPath()));
-                    String path = getPath(param.getProjectPath(),param.getJavaSourcePath(),param.getParentPath());
+                    pathInfos.put(OutputFile.xml, getPath(param.getProjectPath(), param.getJavaResourcePath(), param.getMapperXmlPath()));
 
                     if (StrUtil.isNotBlank(param.getModuleName())) {
                         builder.moduleName(param.getModuleName());
@@ -51,39 +54,54 @@ public abstract class BaseCodeGenerator implements CodeGenerator {
                     if (StrUtil.isNotBlank(param.getMapperPath())) {
                         builder.mapper(param.getMapperPath());
                     }
-                   if (StrUtil.isNotBlank(param.getVoPath())) {
-                       builder.vo(param.getVoPath());
-                       pathInfos.put(OutputFile.vo, getPath(path, param.getVoPath()));
-                    }
-                    if (StrUtil.isNotBlank(param.getDtoPath())) {
-                        builder.dto(param.getDtoPath());
-                        pathInfos.put(OutputFile.dto, getPath(path, param.getDtoPath()));
-                    }
-                    if (StrUtil.isNotBlank(param.getQueryPath())) {
-                        builder.query(param.getQueryPath());
-                        pathInfos.put(OutputFile.query, getPath(path, param.getQueryPath()));
-                    }
-                    if (StrUtil.isNotBlank(param.getFilterDtoPath())) {
-                        builder.filterDTO(param.getFilterDtoPath());
-                        pathInfos.put(OutputFile.filterDTO, getPath(path, param.getFilterDtoPath()));
-                    }
                     builder.pathInfo(pathInfos);
-
                 })
                 .injectionConfig(builder -> {
-                    Map<String, String> customFile = new HashMap<>();
-                    customFile.put("DTO.java", "templates/vms/other/dto.java.vm");
-                    customFile.put("VO.java", "templates/vms/other/vo.java.vm");
-                    customFile.put("FilterDTO.java", "templates/vms/other/filterDTO.java.vm");
-                    customFile.put("Query.java", "templates/vms/other/query.java.vm");
-                    builder.customFile(customFile);
+                    builder.beforeOutputFile((tableInfo, objectMap) -> {
+                        ConfigBuilder configBuilder = (ConfigBuilder) objectMap.get("config");
+                        Object packageObj = objectMap.get("package");
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> packageInfo = packageObj instanceof Map
+                                ? new HashMap<>((Map<String, Object>) packageObj)
+                                : new HashMap<String, Object>();
+                        PackageConfig packageConfig = configBuilder.getPackageConfig();
+                        if (StrUtil.isNotBlank(param.getDtoPath())) {
+                            packageInfo.put("Dto", packageConfig.joinPackage(param.getDtoPath()));
+                        }
+                        if (StrUtil.isNotBlank(param.getFilterDtoPath())) {
+                            packageInfo.put("FilterDTO", packageConfig.joinPackage(param.getFilterDtoPath()));
+                        }
+                        if (StrUtil.isNotBlank(param.getQueryPath())) {
+                            packageInfo.put("Query", packageConfig.joinPackage(param.getQueryPath()));
+                        }
+                        if (StrUtil.isNotBlank(param.getVoPath())) {
+                            packageInfo.put("Vo", packageConfig.joinPackage(param.getVoPath()));
+                        }
+                        objectMap.put("package", packageInfo);
+                    });
+                    if (StrUtil.isNotBlank(param.getDtoPath())) {
+                        builder.customFile(buildCustomFile("DTO.java", "templates/vms/other/dto.java.vm",
+                                getPath(basePath, param.getDtoPath()), param.getFileOverride()));
+                    }
+                    if (StrUtil.isNotBlank(param.getVoPath())) {
+                        builder.customFile(buildCustomFile("VO.java", "templates/vms/other/vo.java.vm",
+                                getPath(basePath, param.getVoPath()), param.getFileOverride()));
+                    }
+                    if (StrUtil.isNotBlank(param.getQueryPath())) {
+                        builder.customFile(buildCustomFile("Query.java", "templates/vms/other/query.java.vm",
+                                getPath(basePath, param.getQueryPath()), param.getFileOverride()));
+                    }
+                    if (StrUtil.isNotBlank(param.getFilterDtoPath())) {
+                        builder.customFile(buildCustomFile("FilterDTO.java", "templates/vms/other/filterDTO.java.vm",
+                                getPath(basePath, param.getFilterDtoPath()), param.getFileOverride()));
+                    }
                 })
                 .templateConfig(builder -> {
                     builder.controller("templates/vms/controller.java.vm")
                             .service("templates/vms/service.java.vm")
                             .serviceImpl("templates/vms/serviceImpl.java.vm")
                             .mapper("templates/vms/mapper.java.vm")
-                            .mapperXml("templates/vms/mapper.xml.vm")
+                            .xml("templates/vms/mapper.xml.vm")
                             .entity("templates/vms/entity.java.vm");
                 })
                 .strategyConfig((builder) -> {
@@ -116,7 +134,7 @@ public abstract class BaseCodeGenerator implements CodeGenerator {
                     }
 
                     if (CollectionUtil.isNotEmpty(param.getColumnOverrides())) {
-                        builder.entityBuilder().addColumnOverrides(param.getColumnOverrides().toArray(new ColumnOverride[]{}));
+                        builder.entityBuilder().nameConvert(new ColumnOverrideNameConvert(builder, param.getColumnOverrides()));
                     }
 
                     builder.mapperBuilder()
@@ -124,10 +142,27 @@ public abstract class BaseCodeGenerator implements CodeGenerator {
 
                     builder.controllerBuilder()
                             .enableRestStyle();
+                    if (param.getFileOverride()) {
+                        builder.entityBuilder().enableFileOverride();
+                        builder.serviceBuilder().enableFileOverride();
+                        builder.mapperBuilder().enableFileOverride();
+                        builder.controllerBuilder().enableFileOverride();
+                    }
                 })
-                .templateEngine(new EnhanceTemplateEngine())
+                .templateEngine(new VelocityTemplateEngine())
                 .execute();
 
+    }
+
+    private CustomFile buildCustomFile(String fileName, String templatePath, String dirPath, boolean fileOverride) {
+        CustomFile.Builder builder = new CustomFile.Builder()
+                .fileName(fileName)
+                .templatePath(templatePath)
+                .filePath(dirPath);
+        if (fileOverride) {
+            builder.enableFileOverride();
+        }
+        return builder.build();
     }
 
     protected abstract String getJdbcUrl(CodeGenParam param);
