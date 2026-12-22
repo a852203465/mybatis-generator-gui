@@ -14,14 +14,14 @@
 
 <AnchorPane prefWidth="800.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="cn.darkjrong.mybatis.generator.controller.GeneratorControlsController">
    <children>
-      <HBox layoutX="46.0" layoutY="28.0" prefHeight="263.0" prefWidth="740.0">
+      <HBox layoutY="28.0" prefHeight="263.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="已选列表">
                <HBox.margin>
                   <Insets top="5.0" />
                </HBox.margin>
             </Label>
-            <TableView fx:id="selectedTableListView" editable="true" prefHeight="263.0" prefWidth="680.0">
+            <TableView fx:id="selectedTableListView" editable="true" prefHeight="263.0" prefWidth="680.0" minWidth="0.0" HBox.hgrow="ALWAYS">
                <columns>
                   <TableColumn fx:id="tableNameColumn" prefWidth="132.0" style="-fx-alignment: center;" text="表名" />
                   <TableColumn fx:id="tablePrefixNameColumn" prefWidth="113.6666259765625" style="-fx-alignment: center;" text="移除表前缀" />
@@ -38,14 +38,14 @@
             </TableView>
          </children>
       </HBox>
-      <HBox layoutX="46.0" layoutY="298.0" prefHeight="34.0" prefWidth="740.0">
+      <HBox layoutY="298.0" prefHeight="34.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="项目目录">
                <HBox.margin>
                   <Insets top="5.0" />
                </HBox.margin>
             </Label>
-            <TextField fx:id="projectFolderField" prefHeight="30.0" prefWidth="423.0">
+            <TextField fx:id="projectFolderField" prefHeight="30.0" prefWidth="423.0" minWidth="0.0" HBox.hgrow="ALWAYS">
                <HBox.margin>
                   <Insets left="10.0" />
                </HBox.margin>
@@ -67,56 +67,56 @@
             </TextField>
          </children>
       </HBox>
-      <HBox layoutX="47.0" layoutY="366.0" prefHeight="34.0" prefWidth="740.0">
+      <HBox layoutY="366.0" prefHeight="34.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="父级包名">
                <HBox.margin>
                   <Insets top="5.0" />
                </HBox.margin>
             </Label>
-            <TextField fx:id="parentFolderField" prefHeight="30.0" prefWidth="680.0">
+            <TextField fx:id="parentFolderField" prefHeight="30.0" prefWidth="680.0" minWidth="0.0" HBox.hgrow="ALWAYS">
                <HBox.margin>
                   <Insets left="10.0" />
                </HBox.margin>
             </TextField>
          </children>
       </HBox>
-      <HBox layoutX="46.0" layoutY="332.0" prefHeight="34.0" prefWidth="740.0">
+      <HBox layoutY="332.0" prefHeight="34.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="存放目录">
                <HBox.margin>
                   <Insets top="5.0" />
                </HBox.margin>
             </Label>
-            <TextField fx:id="javaTargetProject" editable="false" prefHeight="30.0" prefWidth="680.0" text="src/main/java">
+            <TextField fx:id="javaTargetProject" editable="false" prefHeight="30.0" prefWidth="680.0" minWidth="0.0" HBox.hgrow="ALWAYS" text="src/main/java">
                <HBox.margin>
                   <Insets left="10.0" />
                </HBox.margin>
             </TextField>
          </children>
       </HBox>
-      <HBox layoutX="35.0" layoutY="400.0" prefHeight="30.0" prefWidth="758.0">
+      <HBox layoutY="400.0" prefHeight="30.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="实体类包名">
                <HBox.margin>
                   <Insets top="5.0" />
                </HBox.margin>
             </Label>
-            <TextField fx:id="entityFolderField" prefHeight="30.0" prefWidth="680.0" text="entity">
+            <TextField fx:id="entityFolderField" prefHeight="30.0" prefWidth="680.0" minWidth="0.0" HBox.hgrow="ALWAYS" text="entity">
                <HBox.margin>
                   <Insets left="10.0" />
                </HBox.margin>
             </TextField>
          </children>
       </HBox>
-      <HBox layoutX="26.0" layoutY="433.0" prefHeight="30.0" prefWidth="758.0">
+      <HBox layoutY="433.0" prefHeight="30.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="Mapper包名">
                <HBox.margin>
                   <Insets top="5.0" />
                </HBox.margin>
             </Label>
-            <TextField fx:id="mapperFolderField" prefHeight="30.0" prefWidth="357.0" text="mapper">
+            <TextField fx:id="mapperFolderField" prefHeight="30.0" prefWidth="357.0" minWidth="0.0" HBox.hgrow="ALWAYS" text="mapper">
                <HBox.margin>
                   <Insets left="10.0" />
                </HBox.margin>
@@ -133,7 +133,7 @@
             </TextField>
          </children>
       </HBox>
-      <HBox layoutX="109.0" layoutY="508.0" prefHeight="30.0" prefWidth="523.0">
+      <HBox layoutY="508.0" prefHeight="30.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <CheckBox fx:id="dtoCheckBox" mnemonicParsing="false" prefHeight="30.0" prefWidth="102.0" selected="true" text="生成DTO" />
             <CheckBox fx:id="serviceCheckBox" mnemonicParsing="false" prefHeight="30.0" prefWidth="153.0" selected="true" text="生成BaseService" />
@@ -141,7 +141,7 @@
             <CheckBox fx:id="queryCheckBox" mnemonicParsing="false" prefHeight="30.0" prefWidth="112.0" selected="true" text="生成Query" />
          </children>
       </HBox>
-      <HBox layoutX="48.0" layoutY="467.0" prefHeight="34.0" prefWidth="740.0">
+      <HBox layoutY="467.0" prefHeight="34.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Label text="存放目录">
                <HBox.margin>
@@ -158,21 +158,21 @@
                   <Insets left="10.0" top="5.0" />
                </HBox.margin>
             </Label>
-            <TextField fx:id="mapperXmlFolderField" prefHeight="30.0" prefWidth="387.0" text="mappers">
+            <TextField fx:id="mapperXmlFolderField" prefHeight="30.0" prefWidth="387.0" minWidth="0.0" HBox.hgrow="ALWAYS" text="mappers">
                <HBox.margin>
                   <Insets left="10.0" />
                </HBox.margin>
             </TextField>
          </children>
       </HBox>
-      <HBox layoutX="109.0" layoutY="538.0" prefHeight="30.0" prefWidth="514.0" spacing="18.0">
+      <HBox layoutY="538.0" prefHeight="30.0" spacing="18.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <CheckBox fx:id="useLombokPlugin" mnemonicParsing="false" prefHeight="30.0" prefWidth="142.0" selected="true" text="LombokPlugin" />
             <CheckBox fx:id="overrideXML" mnemonicParsing="false" prefHeight="30.0" prefWidth="109.0" selected="true" text="覆盖原文件" />
             <CheckBox fx:id="useSchemaPrefix" mnemonicParsing="false" prefHeight="30.0" prefWidth="147.0" text="使用Schema前缀" />
          </children>
       </HBox>
-      <HBox alignment="CENTER_LEFT" layoutX="105.0" layoutY="747.0" prefHeight="47.0" prefWidth="388.0" spacing="10.0">
+      <HBox alignment="CENTER_RIGHT" prefHeight="47.0" spacing="10.0" AnchorPane.bottomAnchor="20.0" AnchorPane.rightAnchor="20.0">
          <children>
             <Button minHeight="33" mnemonicParsing="false" onAction="#generateCode" text="代码生成">
                <styleClass>

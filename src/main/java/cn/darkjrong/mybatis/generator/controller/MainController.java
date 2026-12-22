@@ -5,6 +5,7 @@ import cn.darkjrong.mybatis.generator.controller.base.BaseFxController;
 import com.github.spring.boot.javafx.stereotype.ViewController;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.SplitPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import lombok.extern.slf4j.Slf4j;
@@ -34,8 +35,15 @@ public class MainController extends BaseFxController {
     @FXML
     public AnchorPane generatorControls;
 
+    @FXML
+    private SplitPane mainSplitPane;
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        // 左侧数据库树保持固定宽度，窗口放大时新增宽度全部分配给右侧配置区
+        SplitPane.setResizableWithParent(databaseList, false);
+        mainSplitPane.setDividerPositions(0.22);
+
         ImageView dbImage = new ImageView("static/icons/computer.png");
         dbImage.setFitHeight(40);
         dbImage.setFitWidth(40);

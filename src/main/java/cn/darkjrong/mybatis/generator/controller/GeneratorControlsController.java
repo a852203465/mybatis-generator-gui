@@ -23,6 +23,7 @@ import com.baomidou.mybatisplus.generator.config.rules.NamingStrategy;
 import com.github.spring.boot.javafx.stereotype.ViewController;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.scene.control.*;
@@ -145,6 +146,8 @@ public class GeneratorControlsController extends BaseFxController {
                 private final Button deleteButton = new Button("删除");
                 private final HBox hBox = new HBox(editButton, deleteButton);
                 { // 初始化块，用于设置按钮事件处理程序和样式等
+                    setAlignment(Pos.CENTER);
+                    hBox.setAlignment(Pos.CENTER);
                     hBox.setSpacing(10); // 设置按钮之间的间距
                     editButton.setOnAction(event -> handleEditAction(getIndex(), getTableView()));
                     deleteButton.setOnAction(event -> handleDeleteAction(getIndex(), getTableView()));

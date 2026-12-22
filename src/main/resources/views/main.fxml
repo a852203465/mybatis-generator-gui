@@ -33,7 +33,7 @@
         </VBox>
     </top>
     <center>
-        <SplitPane>
+        <SplitPane fx:id="mainSplitPane" dividerPositions="0.22">
             <fx:include fx:id="databaseList" source="databaseList.fxml" />
             <fx:include fx:id="generatorControls" source="generatorControls.fxml" />
         </SplitPane>
