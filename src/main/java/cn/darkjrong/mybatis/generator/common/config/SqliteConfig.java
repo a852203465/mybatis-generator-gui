@@ -1,6 +1,7 @@
 package cn.darkjrong.mybatis.generator.common.config;
 
 import cn.hutool.core.io.FileUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +15,7 @@ import javax.sql.DataSource;
  * @author Rong.Jia
  * @date 2025/01/21
  */
+@Slf4j
 @Configuration
 public class SqliteConfig {
 
@@ -34,7 +36,5 @@ public class SqliteConfig {
                 .driverClassName(JDBC.class.getName())
                 .build();
     }
-
-
 
 }

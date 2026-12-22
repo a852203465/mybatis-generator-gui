@@ -28,6 +28,8 @@ public class MybatisGeneratorFxApplication extends Application {
     private Long lastClickTime;
 
     public static void main(String[] args) {
+        // Windows 下 JavaFX 8 默认 D3D9Ex 管线偶发启动白屏，强制软件渲染保证界面绘制
+        System.setProperty("prism.order", "sw");
         launch(args);
     }
 

@@ -48,7 +48,13 @@ CREATE TABLE IF NOT EXISTS "generator_config_info" (
     "use_lombok_plugin" integer,
     "override_xml" integer,
     "use_schema_prefix" integer,
+    "dto_path" TEXT,
+    "service_path" TEXT,
+    "vo_path" TEXT,
+    "query_path" TEXT,
     PRIMARY KEY ("id")
 );
+
+
 
 PRAGMA foreign_keys = true;

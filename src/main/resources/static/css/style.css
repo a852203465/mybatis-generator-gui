@@ -56,3 +56,48 @@
 
 .consoleTextArea:focused {
 }
+/* 项目目录树（IDE 风格：chevron 箭头 + 彩色文件夹图标 + 行高亮） */
+.project-dir-tree {
+    -fx-background-color: transparent;
+    -fx-indent: 20;
+}
+.project-dir-tree .tree-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 4 8 4 2;
+    -fx-font-size: 12.5;
+    -fx-text-fill: #333333;
+}
+.project-dir-tree .tree-cell:hover {
+    -fx-background-color: #e8f0fa;
+    -fx-background-radius: 4;
+}
+.project-dir-tree .tree-cell:selected {
+    -fx-background-color: #cfe3f7;
+    -fx-text-fill: #1f4e79;
+    -fx-background-radius: 4;
+}
+.project-dir-tree .tree-cell > .tree-disclosure-node {
+    -fx-padding: 0 3 0 2;
+}
+.project-dir-tree .tree-cell > .tree-disclosure-node > .arrow {
+    -fx-background-color: #7a7a7a;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-scale-shape: false;
+    -fx-shape: "M 2 2 L 5.2 6 L 2 10 L 3.6 10 L 6.8 6 L 3.6 2 Z";
+    -fx-min-width: 10.0;
+    -fx-min-height: 12.0;
+    -fx-pref-width: 10.0;
+    -fx-pref-height: 12.0;
+}
+.project-dir-tree .tree-cell:expanded > .tree-disclosure-node > .arrow {
+    -fx-rotate: 0;
+    -fx-shape: "M 2 3.5 L 6 7.5 L 10 3.5 L 10 5.2 L 6 9.2 L 2 5.2 Z";
+}
+.project-dir-tree .tree-cell.config-path-cell {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f6fbf;
+}
+.project-dir-tree .tree-cell.config-path-cell:selected {
+    -fx-text-fill: #1f4e79;
+}

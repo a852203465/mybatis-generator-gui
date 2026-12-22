@@ -8,6 +8,7 @@ import cn.darkjrong.mybatis.generator.common.enums.ColumnType;
 import cn.darkjrong.mybatis.generator.common.enums.FXMLPage;
 import cn.darkjrong.mybatis.generator.common.pojo.dto.GeneratorConfigInfoDTO;
 import cn.darkjrong.mybatis.generator.common.utils.AlertUtils;
+import cn.darkjrong.mybatis.generator.common.utils.PathConfigUtils;
 import cn.darkjrong.mybatis.generator.controller.base.BaseFxController;
 import cn.darkjrong.mybatis.generator.factory.converts.names.NameConvert;
 import cn.darkjrong.mybatis.generator.factory.converts.types.TypeConverts;
@@ -29,6 +30,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.cell.TextFieldTableCell;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.stage.DirectoryChooser;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +40,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.awt.*;
 import java.io.File;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.*;
 
@@ -77,6 +82,27 @@ public class GeneratorControlsController extends BaseFxController {
     private TextField projectFolderField;
 
     @FXML
+    private TreeView<String> projectDirTreeView;
+
+    @FXML
+    private TextField dtoPathField;
+    @FXML
+    private TextField servicePathField;
+    @FXML
+    private TextField voPathField;
+    @FXML
+    private TextField queryPathField;
+
+    @FXML
+    private Button dtoBrowseButton;
+    @FXML
+    private Button serviceBrowseButton;
+    @FXML
+    private Button voBrowseButton;
+    @FXML
+    private Button queryBrowseButton;
+
+    @FXML
     private CheckBox overrideXML;
 
     @FXML
@@ -113,6 +139,17 @@ public class GeneratorControlsController extends BaseFxController {
     private GeneratorConfigInfoService generatorConfigInfoService;
 
     private Set<SelectedTable> selectedTables = new HashSet<>();
+
+    private static final String DEFAULT_ENTITY_PACKAGE = "common.pojo.entity";
+
+    private final Map<TextField, PathConfigUtils.TargetKind> pathFieldKinds = new HashMap<>();
+    private final Map<PathConfigUtils.TargetKind, TextField> pathKindFields = new HashMap<>();
+    /** 记录输入框获焦时的文本，失焦时仅在内容确有变化才回显到目录树 */
+    private final Map<TextField, String> focusStartValues = new HashMap<>();
+    /** 仅记录被用户编辑或通过浏览选择过的输入框，其余初始化值不预显到目录树 */
+    private final Set<TextField> echoedFields = new LinkedHashSet<>();
+    private TextField activePathField;
+    private boolean syncingPathValue;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -163,6 +200,224 @@ public class GeneratorControlsController extends BaseFxController {
                 }
             };
         });
+
+        initPathConfig();
+    }
+
+    private void initPathConfig() {
+        registerPathField(javaTargetProject, PathConfigUtils.TargetKind.JAVA_SOURCE);
+        registerPathField(mappingTargetProject, PathConfigUtils.TargetKind.JAVA_RESOURCE);
+        registerPathField(parentFolderField, PathConfigUtils.TargetKind.PARENT);
+        registerPathField(entityFolderField, PathConfigUtils.TargetKind.ENTITY);
+        registerPathField(mapperFolderField, PathConfigUtils.TargetKind.MAPPER);
+        registerPathField(mapperXmlFolderField, PathConfigUtils.TargetKind.MAPPER_XML);
+        registerPathField(dtoPathField, PathConfigUtils.TargetKind.DTO);
+        registerPathField(servicePathField, PathConfigUtils.TargetKind.SERVICE);
+        registerPathField(voPathField, PathConfigUtils.TargetKind.VO);
+        registerPathField(queryPathField, PathConfigUtils.TargetKind.QUERY);
+
+        bindGenerationRow(dtoCheckBox, dtoPathField, dtoBrowseButton);
+        bindGenerationRow(serviceCheckBox, servicePathField, serviceBrowseButton);
+        bindGenerationRow(voCheckBox, voPathField, voBrowseButton);
+        bindGenerationRow(queryCheckBox, queryPathField, queryBrowseButton);
+
+        setActiveField(parentFolderField);
+
+        // 项目目录变更时恢复各路径/包名默认值，并清空回显；只有点击目录名（图标/文字区域）才回填
+        projectFolderField.textProperty().addListener((observable, oldValue, newValue) -> {
+            resetPathFields();
+            PathConfigUtils.buildProjectTree(projectDirTreeView, newValue, this::onDirectoryNameClick);
+            refreshTreeEcho(null);
+        });
+        if (StrUtil.isNotBlank(projectFolderField.getText())) {
+            PathConfigUtils.buildProjectTree(projectDirTreeView, projectFolderField.getText(), this::onDirectoryNameClick);
+        }
+    }
+
+    private void registerPathField(TextField field, PathConfigUtils.TargetKind kind) {
+        pathFieldKinds.put(field, kind);
+        pathKindFields.put(kind, field);
+        field.focusedProperty().addListener((observable, oldValue, newValue) -> {
+            if (field.isDisabled() || syncingPathValue) {
+                return;
+            }
+            if (Boolean.TRUE.equals(newValue)) {
+                setActiveField(field);
+                focusStartValues.put(field, field.getText());
+            } else {
+                String before = focusStartValues.remove(field);
+                if (before != null && !Objects.equals(before, field.getText())) {
+                    echoedFields.add(field);
+                    refreshTreeEcho(field);
+                }
+            }
+        });
+    }
+
+    /**
+     * 将已编辑/浏览选择过的输入框回显到目录树：补齐对应目录、标记配置项路径并滚动定位
+     */
+    private void refreshTreeEcho(TextField changedField) {
+        String projectDir = projectFolderField.getText();
+        if (StrUtil.isBlank(projectDir) || projectDirTreeView.getRoot() == null) {
+            return;
+        }
+        PathConfigUtils.clearConfiguredMarks(projectDirTreeView);
+        TreeItem<String> focusItem = null;
+        for (TextField field : echoedFields) {
+            if (field.isDisabled()) {
+                continue;
+            }
+            Path target = PathConfigUtils.resolveFieldPath(field.getText(), pathFieldKinds.get(field), projectDir,
+                    javaTargetProject.getText(), mappingTargetProject.getText(), parentFolderField.getText());
+            if (target == null) {
+                continue;
+            }
+            TreeItem<String> item = PathConfigUtils.ensurePath(projectDirTreeView, target, true);
+            if (item != null && field == changedField) {
+                focusItem = item;
+            }
+        }
+        projectDirTreeView.refresh();
+        if (focusItem != null) {
+            int row = projectDirTreeView.getRow(focusItem);
+            if (row >= 0) {
+                projectDirTreeView.scrollTo(row);
+            }
+        }
+    }
+
+    private void bindGenerationRow(CheckBox checkBox, TextField field, Button browseButton) {
+        field.disableProperty().bind(checkBox.selectedProperty().not());
+        browseButton.disableProperty().bind(checkBox.selectedProperty().not());
+    }
+
+    private void setActiveField(TextField field) {
+        if (activePathField != null) {
+            activePathField.setStyle("");
+        }
+        activePathField = field;
+        if (activePathField != null) {
+            activePathField.setStyle("-fx-border-color: -fx-accent; -fx-border-width: 1.5;");
+        }
+    }
+
+    @FXML
+    public void markActiveField(MouseEvent event) {
+        if (event.getSource() instanceof TextField) {
+            TextField field = (TextField) event.getSource();
+            if (!field.isDisabled()) {
+                setActiveField(field);
+            }
+        }
+    }
+
+    @FXML
+    public void browsePath(javafx.event.ActionEvent event) {
+        Object source = event.getSource();
+        if (!(source instanceof Button)) {
+            return;
+        }
+        Object userData = ((Button) source).getUserData();
+        if (!(userData instanceof String)) {
+            return;
+        }
+        PathConfigUtils.TargetKind kind = PathConfigUtils.TargetKind.valueOf((String) userData);
+        TextField target = pathKindFields.get(kind);
+        DirectoryChooser directoryChooser = new DirectoryChooser();
+        directoryChooser.setTitle("选择" + kind.name());
+        String initialDir = initialDirFor(kind);
+        if (StrUtil.isNotBlank(initialDir) && Files.isDirectory(Paths.get(initialDir))) {
+            directoryChooser.setInitialDirectory(new File(initialDir));
+        }
+        File selectedFolder = directoryChooser.showDialog(getPrimaryStage());
+        if (selectedFolder != null) {
+            applySelectedDir(selectedFolder.getAbsolutePath(), kind, target);
+        }
+    }
+
+    private void onDirectoryNameClick(String absoluteDir) {
+        if (syncingPathValue || activePathField == null || activePathField.isDisabled()) {
+            return;
+        }
+        PathConfigUtils.TargetKind kind = pathFieldKinds.get(activePathField);
+        if (kind != null) {
+            applySelectedDir(absoluteDir, kind, activePathField);
+        }
+    }
+
+    private void applySelectedDir(String absoluteDir, PathConfigUtils.TargetKind kind, TextField target) {
+        try {
+            String value = PathConfigUtils.resolveValue(absoluteDir, kind,
+                    projectFolderField.getText(), javaTargetProject.getText(),
+                    mappingTargetProject.getText(), parentFolderField.getText());
+            syncingPathValue = true;
+            try {
+                target.setText(value);
+            } finally {
+                syncingPathValue = false;
+            }
+            echoedFields.add(target);
+            refreshTreeEcho(target);
+        } catch (IllegalArgumentException e) {
+            AlertUtils.showWarnAlert(e.getMessage());
+        }
+    }
+
+    private String initialDirFor(PathConfigUtils.TargetKind kind) {
+        String project = projectFolderField.getText();
+        if (StrUtil.isBlank(project)) {
+            return "";
+        }
+        Path projectPath = Paths.get(project).toAbsolutePath().normalize();
+        if (kind == PathConfigUtils.TargetKind.JAVA_SOURCE
+                || kind == PathConfigUtils.TargetKind.JAVA_RESOURCE) {
+            return projectPath.toString();
+        }
+        String javaSrc = StrUtil.isBlank(javaTargetProject.getText()) ? "src/main/java" : javaTargetProject.getText();
+        Path javaBase = projectPath.resolve(javaSrc).normalize();
+        if (kind == PathConfigUtils.TargetKind.PARENT) {
+            return javaBase.toString();
+        }
+        String resourceDir = StrUtil.isBlank(mappingTargetProject.getText()) ? "src/main/resources" : mappingTargetProject.getText();
+        if (kind == PathConfigUtils.TargetKind.MAPPER_XML) {
+            return projectPath.resolve(resourceDir).normalize().toString();
+        }
+        if (StrUtil.isNotBlank(parentFolderField.getText())) {
+            return javaBase.resolve(parentFolderField.getText().replace('.', File.separatorChar)).normalize().toString();
+        }
+        return javaBase.toString();
+    }
+
+    @FXML
+    public void resetPathConfig() {
+        resetPathFields();
+        projectDirTreeView.getSelectionModel().clearSelection();
+        refreshTreeEcho(null);
+    }
+
+    /**
+     * 恢复各路径/包名输入框默认值，并清除待回显与已回显状态
+     */
+    private void resetPathFields() {
+        focusStartValues.clear();
+        syncingPathValue = true;
+        try {
+            javaTargetProject.setText("src/main/java");
+            mappingTargetProject.setText("src/main/resources");
+            parentFolderField.setText("");
+            entityFolderField.setText(DEFAULT_ENTITY_PACKAGE);
+            mapperFolderField.setText("mapper");
+            mapperXmlFolderField.setText("mappers");
+            dtoPathField.setText("common.pojo.dto");
+            servicePathField.setText("service");
+            voPathField.setText("common.pojo.vo");
+            queryPathField.setText("common.pojo.query");
+            mapperNameField.setText("Mapper");
+        } finally {
+            syncingPathValue = false;
+        }
+        echoedFields.clear();
     }
 
     @FXML
@@ -200,7 +455,7 @@ public class GeneratorControlsController extends BaseFxController {
                 param.setTableName(selectedTable.getTableName());
                 param.setJavaSourcePath(javaTargetProject.getText());
                 param.setParentPath(parentFolderField.getText());
-                param.setEntityPath("common.pojo." + entityFolderField.getText());
+                param.setEntityPath(entityFolderField.getText());
                 param.setMapperPath(mapperFolderField.getText());
                 param.setMapperSuffixName(mapperNameField.getText());
                 param.setJavaResourcePath(mappingTargetProject.getText());
@@ -212,14 +467,17 @@ public class GeneratorControlsController extends BaseFxController {
                 param.setIgnoredColumns(selectedTable.getIgnoredColumn());
                 param.setColumnNameStrategy(selectedTable.getColumnNameStrategy());
                 if (voCheckBox.isSelected()) {
-                    param.setVoPath("common.pojo.vo");
+                    param.setVoPath(voPathField.getText());
                 }
                 if (dtoCheckBox.isSelected()) {
-                    param.setDtoPath("common.pojo.dto");
+                    param.setDtoPath(dtoPathField.getText());
                 }
                 if (queryCheckBox.isSelected()) {
-                    param.setFilterDtoPath("common.pojo.dto");
-                    param.setQueryPath("common.pojo.query");
+                    param.setFilterDtoPath(dtoPathField.getText());
+                    param.setQueryPath(queryPathField.getText());
+                }
+                if (serviceCheckBox.isSelected()) {
+                    param.setServicePath(servicePathField.getText());
                 }
                 CodeGenUtils.codeGen(param);
             }
@@ -293,6 +551,10 @@ public class GeneratorControlsController extends BaseFxController {
                 generatorConfigInfoDTO.setGenBaeService(genBaseService);
                 generatorConfigInfoDTO.setGenDto(genDto);
                 generatorConfigInfoDTO.setGenQuery(genQuery);
+                generatorConfigInfoDTO.setDtoPath(dtoPathField.getText());
+                generatorConfigInfoDTO.setServicePath(servicePathField.getText());
+                generatorConfigInfoDTO.setVoPath(voPathField.getText());
+                generatorConfigInfoDTO.setQueryPath(queryPathField.getText());
                 generatorConfigInfoDTO.setUseLombokPlugin(useLombok);
                 generatorConfigInfoDTO.setOverrideXml(overrideXml);
                 generatorConfigInfoDTO.setUseSchemaPrefix(useSchema);
@@ -402,26 +664,42 @@ public class GeneratorControlsController extends BaseFxController {
     }
 
     public void setGeneratorConfig(GeneratorConfig generatorConfig) {
-        projectFolderField.setText(generatorConfig.getProjectPath());
-        authorField.setText(generatorConfig.getAuthor());
-        useSchemaPrefix.setSelected(parseBoolean(generatorConfig.getUseSchemaPrefix()));
-        javaTargetProject.setText(generatorConfig.getJavaSourcePath());
-        parentFolderField.setText(generatorConfig.getParentPath());
-        entityFolderField.setText(generatorConfig.getEntityPackage());
-        mapperFolderField.setText(generatorConfig.getMapperPackage());
-        mapperNameField.setText(generatorConfig.getMapperSuffixName());
-        mappingTargetProject.setText(generatorConfig.getMapperPackage());
-        mapperXmlFolderField.setText(generatorConfig.getMapperXmlPath());
-        useLombokPlugin.setSelected(parseBoolean(generatorConfig.getUseLombokPlugin()));
-        overrideXML.setSelected(parseBoolean(generatorConfig.getOverrideXml()));
-        serviceCheckBox.setSelected(parseBoolean(generatorConfig.getGenBaeService()));
-        voCheckBox.setSelected(parseBoolean(generatorConfig.getGenVo()));
-        dtoCheckBox.setSelected(parseBoolean(generatorConfig.getGenDto()));
-        queryCheckBox.setSelected(parseBoolean(generatorConfig.getGenQuery()));
+        focusStartValues.clear();
+        syncingPathValue = true;
+        try {
+            projectFolderField.setText(generatorConfig.getProjectPath());
+            authorField.setText(generatorConfig.getAuthor());
+            useSchemaPrefix.setSelected(parseBoolean(generatorConfig.getUseSchemaPrefix()));
+            javaTargetProject.setText(generatorConfig.getJavaSourcePath());
+            parentFolderField.setText(generatorConfig.getParentPath());
+            entityFolderField.setText(defaultIfBlank(generatorConfig.getEntityPackage(), DEFAULT_ENTITY_PACKAGE));
+            mapperFolderField.setText(generatorConfig.getMapperPackage());
+            mapperNameField.setText(generatorConfig.getMapperSuffixName());
+            mappingTargetProject.setText(generatorConfig.getJavaResourcePath());
+            mapperXmlFolderField.setText(generatorConfig.getMapperXmlPath());
+            dtoPathField.setText(defaultIfBlank(generatorConfig.getDtoPath(), "common.pojo.dto"));
+            servicePathField.setText(defaultIfBlank(generatorConfig.getServicePath(), "service"));
+            voPathField.setText(defaultIfBlank(generatorConfig.getVoPath(), "common.pojo.vo"));
+            queryPathField.setText(defaultIfBlank(generatorConfig.getQueryPath(), "common.pojo.query"));
+            useLombokPlugin.setSelected(parseBoolean(generatorConfig.getUseLombokPlugin()));
+            overrideXML.setSelected(parseBoolean(generatorConfig.getOverrideXml()));
+            serviceCheckBox.setSelected(parseBoolean(generatorConfig.getGenBaeService()));
+            voCheckBox.setSelected(parseBoolean(generatorConfig.getGenVo()));
+            dtoCheckBox.setSelected(parseBoolean(generatorConfig.getGenDto()));
+            queryCheckBox.setSelected(parseBoolean(generatorConfig.getGenQuery()));
+        } finally {
+            syncingPathValue = false;
+        }
+        echoedFields.clear();
+        refreshTreeEcho(null);
     }
 
     private Boolean parseBoolean(Integer num) {
         return num == 1 ? Boolean.TRUE : Boolean.FALSE;
+    }
+
+    private String defaultIfBlank(String value, String defaultValue) {
+        return StrUtil.isBlank(value) ? defaultValue : value;
     }
 
 

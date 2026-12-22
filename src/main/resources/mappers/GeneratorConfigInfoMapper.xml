@@ -19,6 +19,10 @@
         <result column="gen_bae_service" property="genBaeService"/>
         <result column="gen_dto" property="genDto"/>
         <result column="gen_query" property="genQuery"/>
+        <result column="dto_path" property="dtoPath"/>
+        <result column="service_path" property="servicePath"/>
+        <result column="vo_path" property="voPath"/>
+        <result column="query_path" property="queryPath"/>
         <result column="use_lombok_plugin" property="useLombokPlugin"/>
         <result column="override_xml" property="overrideXml"/>
         <result column="use_schema_prefix" property="useSchemaPrefix"/>
@@ -42,6 +46,10 @@
         gen_bae_service,
         gen_dto,
         gen_query,
+        dto_path,
+        service_path,
+        vo_path,
+        query_path,
         use_lombok_plugin,
         override_xml,
         use_schema_prefix
@@ -97,6 +105,18 @@
             </if>
             <if test="genQuery != null">
                 and gen_query = #{genQuery}
+            </if>
+            <if test="dtoPath != null">
+                and dto_path = #{dtoPath}
+            </if>
+            <if test="servicePath != null">
+                and service_path = #{servicePath}
+            </if>
+            <if test="voPath != null">
+                and vo_path = #{voPath}
+            </if>
+            <if test="queryPath != null">
+                and query_path = #{queryPath}
             </if>
             <if test="useLombokPlugin != null">
                 and use_lombok_plugin = #{useLombokPlugin}

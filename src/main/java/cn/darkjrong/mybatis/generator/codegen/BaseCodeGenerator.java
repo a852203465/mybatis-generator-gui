@@ -54,6 +54,10 @@ public abstract class BaseCodeGenerator implements CodeGenerator {
                     if (StrUtil.isNotBlank(param.getMapperPath())) {
                         builder.mapper(param.getMapperPath());
                     }
+                    if (StrUtil.isNotBlank(param.getServicePath())) {
+                        builder.service(param.getServicePath());
+                        builder.serviceImpl(param.getServicePath() + ".impl");
+                    }
                     builder.pathInfo(pathInfos);
                 })
                 .injectionConfig(builder -> {

@@ -115,6 +115,11 @@ public class CodeGenParam {
     private String filterDtoPath;
 
     /**
+     * BaseService路径
+     */
+    private String servicePath;
+
+    /**
      * 覆盖列
      */
     private List<ColumnOverride> columnOverrides;

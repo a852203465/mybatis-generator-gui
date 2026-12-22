@@ -81,6 +81,22 @@ public class GeneratorConfigInfoFilterDTO extends PageDTO implements Serializabl
      */
     private Integer genQuery;
     /**
+     * DTO目录
+     */
+    private String dtoPath;
+    /**
+     * BaseService目录
+     */
+    private String servicePath;
+    /**
+     * VO目录
+     */
+    private String voPath;
+    /**
+     * Query目录
+     */
+    private String queryPath;
+    /**
      * 使用Lombok(1:是,0:否)
      */
     private Integer useLombokPlugin;
