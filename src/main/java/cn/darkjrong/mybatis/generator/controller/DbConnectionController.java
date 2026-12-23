@@ -3,15 +3,18 @@ package cn.darkjrong.mybatis.generator.controller;
 import cn.darkjrong.mybatis.generator.common.domain.DataSource;
 import cn.darkjrong.mybatis.generator.common.enums.DbType;
 import cn.darkjrong.mybatis.generator.common.pojo.dto.DbSourceDTO;
+import cn.darkjrong.mybatis.generator.common.pojo.vo.DbGroupVO;
 import cn.darkjrong.mybatis.generator.common.utils.AlertUtils;
 import cn.darkjrong.mybatis.generator.common.utils.DataSourceUtils;
 import cn.darkjrong.mybatis.generator.controller.base.BaseFxController;
+import cn.darkjrong.mybatis.generator.service.DbGroupService;
 import cn.darkjrong.mybatis.generator.service.DbSourceService;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.github.spring.boot.javafx.stereotype.ViewController;
 import javafx.fxml.FXML;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,12 +48,17 @@ public class DbConnectionController extends BaseFxController {
     private TextField schemaField;
     @FXML
     private ChoiceBox<String> dbTypeChoice;
+    @FXML
+    private ComboBox<String> groupChoice;
     @Autowired
     private TabPaneController tabPaneController;
     @Autowired
     private DatabaseListController databaseListController;
     @Autowired
     private DbSourceService dbSourceService;
+
+    @Autowired
+    private DbGroupService dbGroupService;
 
     private Boolean isUpdate = false;
     private Boolean isCopy = false;
@@ -59,6 +67,9 @@ public class DbConnectionController extends BaseFxController {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        groupChoice.getItems().setAll(dbGroupService.findGroupNames());
+        String pendingGroup = databaseListController.consumePendingGroupName();
+        groupChoice.setValue(StrUtil.isNotBlank(pendingGroup) ? pendingGroup : "未分组");
 //        dbTypeChoice.setOnAction(event -> {
 //            String selectedItem = dbTypeChoice.getSelectionModel().getSelectedItem();
 //            log.info("The database type is currently selected 【{}】 ", selectedItem);
@@ -147,6 +158,12 @@ public class DbConnectionController extends BaseFxController {
         dbSourceDTO.setSchemaName(schema);
         dbSourceDTO.setUsername(userName);
         dbSourceDTO.setPassword(password);
+        String groupName = groupChoice.getValue();
+        if (StrUtil.isBlank(groupName) && groupChoice.getEditor() != null) {
+            groupName = groupChoice.getEditor().getText();
+        }
+        DbGroupVO dbGroupVO = dbGroupService.findGroupIdByName(groupName, true);
+        dbSourceDTO.setGroupId(dbGroupVO.getId());
 
         try {
             if (isUpdate && !isCopy) {
@@ -188,6 +205,10 @@ public class DbConnectionController extends BaseFxController {
         dbTypeChoice.setValue(config.getDbType().name());
         databaseField.setText(config.getDatabaseName());
         schemaField.setText(config.getSchemaName());
+        groupChoice.getItems().setAll(dbGroupService.findGroupNames());
+
+        DbGroupVO dbGroupVO = dbGroupService.findGroupById(config.getGroupId());
+        groupChoice.setValue(dbGroupVO.getName());
     }
 
 }

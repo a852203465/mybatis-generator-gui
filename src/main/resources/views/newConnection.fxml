@@ -19,7 +19,7 @@
     <RowConstraints maxHeight="422.0" minHeight="45.0" />
   </rowConstraints>
   <children>
-    <TabPane fx:id="tabPane" prefHeight="390.0" prefWidth="769.0" tabClosingPolicy="UNAVAILABLE">
+    <TabPane fx:id="tabPane" prefHeight="430.0" prefWidth="769.0" tabClosingPolicy="UNAVAILABLE">
       <tabs>
         <Tab text="TCP/IP">
           <content>

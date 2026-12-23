@@ -74,10 +74,30 @@ public interface DbSourceMapper extends BaseMapper<DbSource> {
      */
     List<DbSource> findSourcesByIds(@Param("ids") List<Long> ids);
 
+    /**
+     * 根据ID统计数据源数量
+     *
+     * @param id 数据源ID
+     * @return 数量
+     */
+    int countSourceById(@Param("id") Long id);
 
+    /**
+     * 修改单个数据源所属连接组（拖动连接分组）
+     *
+     * @param id          数据源ID
+     * @param groupId     目标组ID
+     * @param updatedTime 更新时间（毫秒时间戳）
+     */
+    void updateGroupById(@Param("id") Long id, @Param("groupId") Long groupId, @Param("updatedTime") Long updatedTime);
 
-
-
+    /**
+     * 按组id查找源
+     *
+     * @param groupId 群组ID
+     * @return {@link List }<{@link DbSource }>
+     */
+    List<DbSource> findSourcesByGroupId(@Param("groupId") Long groupId);
 
 
 

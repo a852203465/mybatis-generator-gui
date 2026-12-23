@@ -78,5 +78,25 @@ public interface DbSourceService extends BaseService<DbSource, DbSource, DbSourc
      */
     List<DbSourceVO> findAll();
 
+    /**
+     * 将连接移动到指定连接组（拖动连接分组）
+     *
+     * @param sourceId 数据源主键
+     * @param groupId  目标连接组ID
+     */
+    void moveSourceToGroup(Long sourceId, Long groupId);
+
+    /**
+     * 移动组内所有数据源到新组内
+     *
+     * @param oldGroupId 旧组id
+     * @param newGroupId 新组id
+     */
+    void moveSourceToNewGroup(Long oldGroupId, Long newGroupId);
+
+
+
+
+
 
 }

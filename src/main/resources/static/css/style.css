@@ -272,3 +272,24 @@
     -fx-border-color: transparent #dfe3e8 transparent #dfe3e8;
     -fx-border-width: 0 1 0 1;
 }
+
+/* 左侧数据库连接树：连接组节点样式 */
+.left-db-tree .tree-cell {
+    -fx-padding: 3 6 3 2;
+}
+.left-db-tree .tree-cell.db-group-cell {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f4e79;
+}
+.left-db-tree .tree-cell.db-conn-cell {
+    -fx-text-fill: #333333;
+}
+/* 拖动连接分组：连接拖拽中 / 连接组可放置目标 */
+.left-db-tree .tree-cell.db-conn-dragging {
+    -fx-opacity: 0.45;
+}
+.left-db-tree .tree-cell.db-group-drop-target {
+    -fx-background-color: #d9ecff;
+    -fx-border-color: #2f6fb0;
+    -fx-border-width: 0 0 1 0;
+}

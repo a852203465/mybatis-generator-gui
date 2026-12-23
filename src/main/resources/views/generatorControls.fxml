@@ -73,9 +73,9 @@
             </HBox>
 
             <!-- 4:6 可拖动分栏：项目目录树 + 目录与命名配置 -->
-            <SplitPane fx:id="treeConfigSplitPane" dividerPositions="0.48" minHeight="260.0" orientation="HORIZONTAL" VBox.vgrow="ALWAYS">
+            <SplitPane fx:id="treeConfigSplitPane" dividerPositions="0.55" minHeight="260.0" orientation="HORIZONTAL" VBox.vgrow="ALWAYS">
                <items>
-                  <VBox minWidth="220.0" spacing="8.0" styleClass="card tree-card">
+                  <VBox minWidth="260.0" spacing="8.0" styleClass="card tree-card">
                      <padding>
                         <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
                      </padding>

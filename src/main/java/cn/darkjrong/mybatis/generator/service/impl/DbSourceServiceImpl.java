@@ -1,15 +1,17 @@
 package cn.darkjrong.mybatis.generator.service.impl;
 
 import cn.darkjrong.mybatis.generator.common.domain.JdbcHolder;
-import cn.darkjrong.mybatis.generator.mapper.DbSourceMapper;
 import cn.darkjrong.mybatis.generator.common.pojo.dto.DataSourceDTO;
 import cn.darkjrong.mybatis.generator.common.pojo.dto.DbSourceDTO;
 import cn.darkjrong.mybatis.generator.common.pojo.entity.DbSource;
 import cn.darkjrong.mybatis.generator.common.pojo.query.DbSourceQuery;
+import cn.darkjrong.mybatis.generator.common.pojo.vo.DbGroupVO;
 import cn.darkjrong.mybatis.generator.common.pojo.vo.DbSourceVO;
-import cn.darkjrong.mybatis.generator.service.DbSourceService;
 import cn.darkjrong.mybatis.generator.common.utils.AlertUtils;
 import cn.darkjrong.mybatis.generator.common.utils.DataSourceUtils;
+import cn.darkjrong.mybatis.generator.mapper.DbSourceMapper;
+import cn.darkjrong.mybatis.generator.service.DbGroupService;
+import cn.darkjrong.mybatis.generator.service.DbSourceService;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
@@ -24,6 +26,7 @@ import com.xdcplus.pager.dto.PageDTO;
 import com.xdcplus.pager.vo.PageVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,9 +49,14 @@ public class DbSourceServiceImpl extends BaseServiceImpl<DbSourceMapper, DbSourc
     @Autowired
     private DbSourceMapper dbSourceMapper;
 
+    @Lazy
+    @Autowired
+    private DbGroupService dbGroupService;
+
     @Override
     @Transactional(rollbackFor = RuntimeException.class)
     public DbSourceVO saveSource(DbSourceDTO dbSourceDTO) {
+        dbSourceDTO.setGroupId(dbGroupService.resolveGroupId(dbSourceDTO.getGroupId()).getId());
         DbSource dbSource = dbSourceMapper.findSourceByName(dbSourceDTO.getName());
         if (ObjectUtil.isNotNull(dbSource)) {
             AlertUtils.showErrorAlert("数据源已存在");
@@ -78,6 +86,7 @@ public class DbSourceServiceImpl extends BaseServiceImpl<DbSourceMapper, DbSourc
     @Override
     @Transactional(rollbackFor = RuntimeException.class)
     public void updateSource(DbSourceDTO dbSourceDTO) {
+        dbSourceDTO.setGroupId(dbGroupService.resolveGroupId(dbSourceDTO.getGroupId()).getId());
         DbSource dbSource = this.getById(dbSourceDTO.getId());
         if (ObjectUtil.isNull(dbSource)) {
             AlertUtils.showErrorAlert("数据源信息不存在");
@@ -153,10 +162,32 @@ public class DbSourceServiceImpl extends BaseServiceImpl<DbSourceMapper, DbSourc
         return this.objectConversion(this.list());
     }
 
+    @Override
+    @Transactional(rollbackFor = RuntimeException.class)
+    public void moveSourceToGroup(Long sourceId, Long groupId) {
+        if (ObjectUtil.isNull(sourceId)) {
+            throw new RuntimeException("数据源ID不能为空");
+        }
+        int count = dbSourceMapper.countSourceById(sourceId);
+        if (count == 0) {
+            throw new RuntimeException("数据源不存在");
+        }
+        DbGroupVO target = dbGroupService.resolveGroupId(groupId);
+        dbSourceMapper.updateGroupById(sourceId, target.getId(), DateUtil.current());
+    }
 
-
-
-
+    @Override
+    @Transactional(rollbackFor = RuntimeException.class)
+    public void moveSourceToNewGroup(Long oldGroupId, Long newGroupId) {
+        List<DbSource> dbSources = dbSourceMapper.findSourcesByGroupId(oldGroupId);
+        if (CollectionUtil.isNotEmpty(dbSources)) {
+            for (DbSource dbSource : dbSources) {
+                dbSource.setGroupId(newGroupId);
+                dbSource.setUpdatedTime(DateUtil.current());
+                this.updateById(dbSource);
+            }
+        }
+    }
 
 
 

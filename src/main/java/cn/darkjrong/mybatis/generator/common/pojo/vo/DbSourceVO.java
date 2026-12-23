@@ -76,8 +76,10 @@ public class DbSourceVO extends Base implements Serializable {
      */
     private String dbType;
 
-
-
+    /**
+     * 所属连接组ID
+     */
+    private Long groupId;
 
 
 

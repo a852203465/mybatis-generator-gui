@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.darkjrong.mybatis.generator.mapper.DbGroupMapper">
+
+    <resultMap id="BaseResultMap" type="cn.darkjrong.mybatis.generator.common.pojo.entity.DbGroup">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="sort" property="sort"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,
+        name,
+        sort
+    </sql>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM db_group
+        ORDER BY CASE WHEN name = '未分组' THEN 1 ELSE 0 END, sort, name
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM db_group
+        WHERE id = #{id,jdbcType=BIGINT}
+    </select>
+
+    <select id="findByName" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM db_group
+        WHERE name = #{name,jdbcType=VARCHAR}
+    </select>
+
+    <select id="findByNameIgnoreCase" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM db_group
+        WHERE LOWER(name) = LOWER(#{name,jdbcType=VARCHAR})
+    </select>
+
+    <update id="updateName">
+        UPDATE db_group
+        SET name = #{name,jdbcType=VARCHAR}
+        WHERE id = #{id,jdbcType=BIGINT}
+    </update>
+
+
+</mapper>

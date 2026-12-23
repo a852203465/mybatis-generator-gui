@@ -99,5 +99,10 @@ public class DbSource {
      */
     private String description;
 
+    /**
+     * 所属连接组ID
+     */
+    private Long groupId;
+
 
 }

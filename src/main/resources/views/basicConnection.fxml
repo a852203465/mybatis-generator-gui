@@ -3,6 +3,7 @@
 <?import java.lang.String?>
 <?import javafx.collections.FXCollections?>
 <?import javafx.scene.control.ChoiceBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
@@ -12,9 +13,9 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 
-<AnchorPane prefHeight="350.0" prefWidth="769.0" stylesheets="@../static/css/style.css" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="cn.darkjrong.mybatis.generator.controller.DbConnectionController">
+<AnchorPane prefHeight="390.0" prefWidth="769.0" stylesheets="@../static/css/style.css" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="cn.darkjrong.mybatis.generator.controller.DbConnectionController">
 
-  <GridPane alignment="CENTER_RIGHT" prefHeight="350.0" prefWidth="769.0" AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="20.0">
+  <GridPane alignment="CENTER_RIGHT" prefHeight="390.0" prefWidth="769.0" AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="20.0">
     <columnConstraints>
       <ColumnConstraints halignment="RIGHT" hgrow="SOMETIMES" maxWidth="273.0" minWidth="10.0" prefWidth="180.0" />
       <ColumnConstraints halignment="RIGHT" hgrow="SOMETIMES" maxWidth="273.0" minWidth="10.0" prefWidth="38.0" />
@@ -55,6 +56,9 @@
       <TextField fx:id="schemaField" GridPane.columnIndex="2" GridPane.rowIndex="7" />
       <Label text="Schema" GridPane.rowIndex="7" />
 
+      <ComboBox fx:id="groupChoice" editable="true" prefHeight="23.0" prefWidth="383.0" GridPane.columnIndex="2" GridPane.rowIndex="8" />
+      <Label text="所属连接组" GridPane.rowIndex="8" />
+
     </children>
     <rowConstraints>
       <RowConstraints minHeight="17.0" prefHeight="34.0" />
@@ -64,7 +68,8 @@
       <RowConstraints maxHeight="65.0" minHeight="19.0" prefHeight="38.0" />
       <RowConstraints maxHeight="95.0" minHeight="30.0" prefHeight="30.0" />
       <RowConstraints maxHeight="34.0" minHeight="28.0" prefHeight="34.0" />
-      <RowConstraints />
+      <RowConstraints prefHeight="34.0" />
+      <RowConstraints prefHeight="34.0" />
     </rowConstraints>
   </GridPane>
 

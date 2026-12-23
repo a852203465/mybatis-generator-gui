@@ -216,7 +216,7 @@ public class GeneratorControlsController extends BaseFxController {
         // 项目目录树宽度由分隔条拖动决定，窗口缩放时保持拖动后的宽度
         if (treeConfigSplitPane != null && !treeConfigSplitPane.getItems().isEmpty()) {
             SplitPane.setResizableWithParent(treeConfigSplitPane.getItems().get(0), false);
-            treeConfigSplitPane.setDividerPositions(0.48);
+            treeConfigSplitPane.setDividerPositions(0.55);
         }
         // 空表占位提示
         Label title = new Label("还没有选择数据表");

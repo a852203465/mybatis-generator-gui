@@ -20,6 +20,7 @@
         <result column="updated_user" property="updatedUser"/>
         <result column="updated_time" property="updatedTime"/>
         <result column="description" property="description"/>
+        <result column="group_id" property="groupId"/>
 
     </resultMap>
 
@@ -41,7 +42,8 @@
         created_time,
         updated_user,
         updated_time,
-        description
+        description,
+        group_id
     </sql>
 
     <select id="findSource" resultMap="BaseResultMap">
@@ -123,5 +125,21 @@
         </where>
     </select>
 
+    <select id="countSourceById" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM db_source WHERE id = #{id,jdbcType=BIGINT}
+    </select>
 
+    <update id="updateGroupById">
+        UPDATE db_source
+        SET group_id = #{groupId,jdbcType=BIGINT},
+        updated_time = #{updatedTime,jdbcType=BIGINT}
+        WHERE id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <select id="findSourcesByGroupId" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from db_source
+        where group_id = #{groupId}
+    </select>
 </mapper>

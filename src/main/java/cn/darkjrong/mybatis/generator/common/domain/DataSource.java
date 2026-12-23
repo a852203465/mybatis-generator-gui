@@ -71,7 +71,10 @@ public class DataSource implements Serializable {
      */
     private String password;
 
-
+    /**
+     * 所属连接组ID
+     */
+    private Long groupId;
 
 
 }

@@ -21,8 +21,21 @@ CREATE TABLE IF NOT EXISTS "db_source" (
     "updated_user" text,
     "updated_time" integer,
     "description" TEXT,
+    "group_id" INTEGER(20) DEFAULT 1,
     PRIMARY KEY ("id")
 );
+
+-- ----------------------------
+-- Table structure for db_group
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS "db_group" (
+    "id" INTEGER(20) NOT NULL,
+    "name" TEXT NOT NULL,
+    "sort" INTEGER,
+    PRIMARY KEY ("id")
+);
+
+INSERT OR IGNORE INTO "db_group" ("id", "name", "sort") VALUES (1, '未分组', 0);
 
 -- ----------------------------
 -- Table structure for generator_config_info

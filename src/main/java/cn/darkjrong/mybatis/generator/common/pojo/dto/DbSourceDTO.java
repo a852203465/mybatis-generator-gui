@@ -66,6 +66,10 @@ public class DbSourceDTO extends Base implements Serializable {
     @NotBlank(message = "密码 不能为空")
     private String password;
 
+    /**
+     * 所属连接组ID
+     */
+    private Long groupId;
 
 
 }
