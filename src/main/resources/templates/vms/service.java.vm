@@ -9,6 +9,8 @@ import ${superServiceClassPackage};
 import java.util.List;
 #end
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 /**
  * <p>
  * $!{table.comment} 服务类

@@ -27,12 +27,12 @@ interface ${table.mapperName} : ${superMapperClass}<${entity}>
 #else
 public interface ${table.mapperName} extends ${superMapperClass}<${entity}> {
 
+    #if(${superServiceImplClass} == 'BaseServiceImpl')
     /**
      * 查询${table.comment}
      * @param query 查询参数
      * @return {@link List }<{@link ${entity} }>
      */
-    #if(${superServiceImplClass} == 'BaseServiceImpl')
     List<${entity}> find${entity}(${entity}Query query);
     #end
 
