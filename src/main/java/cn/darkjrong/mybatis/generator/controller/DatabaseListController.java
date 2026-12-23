@@ -35,6 +35,7 @@ import java.util.stream.Collectors;
 
 import static cn.darkjrong.mybatis.generator.common.constants.Constant.DEFAULT_GROUP;
 import static cn.darkjrong.mybatis.generator.common.constants.Constant.DRAG_CONNECTION_PREFIX;
+import static cn.darkjrong.mybatis.generator.common.constants.Constant.DRAG_GROUP_PREFIX;
 
 /**
  * 数据库列表控制器
@@ -64,22 +65,33 @@ public class DatabaseListController extends BaseFxController {
     @Autowired
     private DbGroupService dbGroupService;
 
-    /** 从连接组右键「新建连接」进入时，预选的所属连接组 */
-    private String pendingGroupName;
+    /** 从连接组右键「新建连接」进入时，预选的所属连接组ID */
+    private Long pendingGroupId;
 
     /** 当前正在拖动的数据源连接 */
     private DataSource draggingConnection;
 
+    /** 当前正在拖动的连接组ID */
+    private Long draggingGroupId;
+
+    /** 拖动连接组时不可放置的目标组集合（自身及其所有后代） */
+    private Set<Long> forbiddenDropTargets = Collections.emptySet();
+
+    /** 折叠的连接组ID集合，重建树后恢复展开状态 */
+    private final Set<Long> collapsedGroupIds = new HashSet<>();
+
     private enum NodeKind { BLANK, GROUP, CONNECTION, TABLE }
 
-    /** 连接组节点的图形附加数据，用于区分节点类型并保存组ID与组名 */
+    /** 连接组节点的图形附加数据，用于区分节点类型并保存组信息 */
     private static class GroupMeta {
         private final Long groupId;
         private final String name;
+        private final Long parentId;
 
-        private GroupMeta(Long groupId, String name) {
+        private GroupMeta(Long groupId, String name, Long parentId) {
             this.groupId = groupId;
             this.name = name;
+            this.parentId = parentId;
         }
     }
 
@@ -89,11 +101,7 @@ public class DatabaseListController extends BaseFxController {
         leftDBTree.setRoot(new TreeItem<>());
         filterTreeBox.addEventHandler(KeyEvent.KEY_PRESSED, ev -> {
             if (ev.getCode() == KeyCode.ENTER) {
-                leftDBTree.getRoot().getChildren().stream()
-                        .filter(TreeItem::isExpanded)
-                        .flatMap(group -> group.getChildren().stream())
-                        .filter(TreeItem::isExpanded)
-                        .forEach(this::displayTables);
+                displayAllExpandedTables(leftDBTree.getRoot());
                 ev.consume();
             }
         });
@@ -103,12 +111,14 @@ public class DatabaseListController extends BaseFxController {
                 public void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
                     getStyleClass().removeAll("db-group-cell", "db-conn-cell",
-                            "db-group-drop-target", "db-conn-dragging");
+                            "db-group-drop-target", "db-group-drop-reject",
+                            "db-conn-dragging", "db-group-dragging");
                     setTooltip(null);
                     if (!empty && getTreeItem() != null) {
                         NodeKind kind = nodeKind(getTreeItem());
                         if (kind == NodeKind.GROUP) {
                             getStyleClass().add("db-group-cell");
+                            setTooltip(new Tooltip("拖动可调整层级，右键可添加子连接组"));
                         } else if (kind == NodeKind.CONNECTION) {
                             getStyleClass().add("db-conn-cell");
                             setTooltip(new Tooltip("拖动到连接组可移动分组"));
@@ -137,59 +147,93 @@ public class DatabaseListController extends BaseFxController {
                 }
             });
 
-            // 拖动连接节点到连接组节点完成分组
+            // 拖动连接或连接组到目标连接组完成分组 / 层级调整
             cell.setOnDragDetected(event -> {
                 TreeItem<String> treeItem = cell.getTreeItem();
-                if (nodeKind(treeItem) != NodeKind.CONNECTION) {
-                    return;
-                }
-                draggingConnection = (DataSource) treeItem.getGraphic().getUserData();
-                Dragboard dragboard = cell.startDragAndDrop(TransferMode.MOVE);
+                NodeKind kind = nodeKind(treeItem);
                 ClipboardContent content = new ClipboardContent();
-                content.putString(DRAG_CONNECTION_PREFIX + draggingConnection.getSourceId()
-                        + ":" + draggingConnection.getName());
-                dragboard.setContent(content);
-                cell.getStyleClass().add("db-conn-dragging");
-                event.consume();
+                if (kind == NodeKind.CONNECTION) {
+                    draggingConnection = (DataSource) treeItem.getGraphic().getUserData();
+                    content.putString(DRAG_CONNECTION_PREFIX + draggingConnection.getSourceId()
+                            + ":" + draggingConnection.getName());
+                    cell.startDragAndDrop(TransferMode.MOVE).setContent(content);
+                    cell.getStyleClass().add("db-conn-dragging");
+                    event.consume();
+                } else if (kind == NodeKind.GROUP) {
+                    GroupMeta meta = (GroupMeta) treeItem.getGraphic().getUserData();
+                    if (isDefaultGroup(meta)) {
+                        return;
+                    }
+                    draggingGroupId = meta.groupId;
+                    forbiddenDropTargets = collectForbiddenTargets(meta.groupId);
+                    content.putString(DRAG_GROUP_PREFIX + meta.groupId);
+                    cell.startDragAndDrop(TransferMode.MOVE).setContent(content);
+                    cell.getStyleClass().add("db-group-dragging");
+                    event.consume();
+                }
             });
 
             cell.setOnDragOver(event -> {
-                if (isConnectionDrag(event.getDragboard()) && nodeKind(cell.getTreeItem()) == NodeKind.GROUP) {
+                TreeItem<String> treeItem = cell.getTreeItem();
+                if (nodeKind(treeItem) != NodeKind.GROUP) {
+                    return;
+                }
+                GroupMeta target = (GroupMeta) treeItem.getGraphic().getUserData();
+                if (isConnectionDrag(event.getDragboard())) {
                     event.acceptTransferModes(TransferMode.MOVE);
                     cell.getStyleClass().add("db-group-drop-target");
+                    cell.getStyleClass().remove("db-group-drop-reject");
+                    event.consume();
+                } else if (isGroupDrag(event.getDragboard())) {
+                    if (forbiddenDropTargets.contains(target.groupId)) {
+                        cell.getStyleClass().add("db-group-drop-reject");
+                        cell.getStyleClass().remove("db-group-drop-target");
+                    } else {
+                        event.acceptTransferModes(TransferMode.MOVE);
+                        cell.getStyleClass().add("db-group-drop-target");
+                        cell.getStyleClass().remove("db-group-drop-reject");
+                    }
                     event.consume();
                 }
             });
 
             cell.setOnDragEntered(event -> {
-                if (isConnectionDrag(event.getDragboard()) && nodeKind(cell.getTreeItem()) == NodeKind.GROUP) {
-                    cell.getStyleClass().add("db-group-drop-target");
-                    event.consume();
-                }
+                // dragOver 已处理高亮，避免 dragEntered 覆盖非法目标红标
+                event.consume();
             });
 
             cell.setOnDragExited(event -> {
-                cell.getStyleClass().remove("db-group-drop-target");
+                cell.getStyleClass().removeAll("db-group-drop-target", "db-group-drop-reject");
                 event.consume();
             });
 
             cell.setOnDragDropped(event -> {
                 TreeItem<String> targetItem = cell.getTreeItem();
-                if (isConnectionDrag(event.getDragboard()) && nodeKind(targetItem) == NodeKind.GROUP) {
-                    DataSource dragged = draggingConnection;
+                boolean done = false;
+                if (nodeKind(targetItem) == NodeKind.GROUP) {
                     GroupMeta targetGroup = (GroupMeta) targetItem.getGraphic().getUserData();
-                    draggingConnection = null;
-                    moveConnectionToGroup(dragged, targetGroup);
-                    event.setDropCompleted(true);
-                } else {
-                    event.setDropCompleted(false);
+                    if (isConnectionDrag(event.getDragboard())) {
+                        DataSource dragged = draggingConnection;
+                        draggingConnection = null;
+                        moveConnectionToGroup(dragged, targetGroup);
+                        done = true;
+                    } else if (isGroupDrag(event.getDragboard())
+                            && !forbiddenDropTargets.contains(targetGroup.groupId)) {
+                        Long draggedGroupId = draggingGroupId;
+                        draggingGroupId = null;
+                        moveGroupToParent(draggedGroupId, targetGroup);
+                        done = true;
+                    }
                 }
+                event.setDropCompleted(done);
                 clearDragStyles();
                 event.consume();
             });
 
             cell.setOnDragDone(event -> {
                 draggingConnection = null;
+                draggingGroupId = null;
+                forbiddenDropTargets = Collections.emptySet();
                 clearDragStyles();
                 event.consume();
             });
@@ -220,25 +264,49 @@ public class DatabaseListController extends BaseFxController {
     }
 
     private boolean isConnectionDrag(Dragboard dragboard) {
-        return draggingConnection != null
-                && dragboard != null
-                && dragboard.hasString()
-                && dragboard.getString().startsWith(DRAG_CONNECTION_PREFIX);
+        return draggingConnection != null && hasDragPrefix(dragboard, DRAG_CONNECTION_PREFIX);
+    }
+
+    private boolean isGroupDrag(Dragboard dragboard) {
+        return draggingGroupId != null && hasDragPrefix(dragboard, DRAG_GROUP_PREFIX);
+    }
+
+    private boolean hasDragPrefix(Dragboard dragboard, String prefix) {
+        return dragboard != null && dragboard.hasString() && dragboard.getString().startsWith(prefix);
     }
 
     private void clearDragStyles() {
-        leftDBTree.lookupAll(".db-group-drop-target")
-                .forEach(node -> node.getStyleClass().remove("db-group-drop-target"));
-        leftDBTree.lookupAll(".db-conn-dragging")
-                .forEach(node -> node.getStyleClass().remove("db-conn-dragging"));
+        for (String style : new String[]{"db-group-drop-target", "db-group-drop-reject",
+                "db-conn-dragging", "db-group-dragging"}) {
+            leftDBTree.lookupAll("." + style).forEach(node -> node.getStyleClass().remove(style));
+        }
+    }
+
+    private Set<Long> collectForbiddenTargets(Long groupId) {
+        Set<Long> forbidden = new HashSet<>();
+        forbidden.add(groupId);
+        try {
+            for (DbGroupVO group : dbGroupService.findAll()) {
+                if (group.getId() != null && dbGroupService.isDescendant(groupId, group.getId())) {
+                    forbidden.add(group.getId());
+                }
+            }
+        } catch (Exception e) {
+            log.error("计算连接组可放置范围失败", e);
+        }
+        return forbidden;
+    }
+
+    private boolean isDefaultGroup(GroupMeta meta) {
+        return meta == null || DEFAULT_GROUP.equals(meta.name) || Objects.equals(meta.groupId, 1L);
     }
 
     private void moveConnectionToGroup(DataSource dataSource, GroupMeta targetGroup) {
         if (dataSource == null || targetGroup == null) {
             return;
         }
-        DbGroupVO dbGroupVO = dbGroupService.defaultGroup();
-        Long oldGroupId = dataSource.getGroupId() == null ? dbGroupVO.getId() : dataSource.getGroupId();
+        DbGroupVO defaultGroup = dbGroupService.defaultGroup();
+        Long oldGroupId = dataSource.getGroupId() == null ? defaultGroup.getId() : dataSource.getGroupId();
         if (oldGroupId.equals(targetGroup.groupId)) {
             return;
         }
@@ -251,24 +319,46 @@ public class DatabaseListController extends BaseFxController {
         }
     }
 
+    private void moveGroupToParent(Long groupId, GroupMeta targetGroup) {
+        if (groupId == null || targetGroup == null) {
+            return;
+        }
+        try {
+            dbGroupService.moveGroup(groupId, targetGroup.groupId);
+            loadLeftDBTree();
+        } catch (Exception e) {
+            log.error("拖动连接组失败, 组【{}】, 目标组【{}】", groupId, targetGroup.name, e);
+            AlertUtils.showErrorAlert("移动连接组失败：" + e.getMessage());
+        }
+    }
+
     private ContextMenu buildContextMenu(NodeKind kind, TreeItem<String> treeItem) {
         ContextMenu contextMenu = new ContextMenu();
         if (kind == NodeKind.BLANK || kind == NodeKind.GROUP) {
-            MenuItem addGroup = new MenuItem("添加连接组");
-            addGroup.setOnAction(e -> promptAddGroup());
+            GroupMeta meta = kind == NodeKind.GROUP
+                    ? (GroupMeta) treeItem.getGraphic().getUserData() : null;
+            MenuItem addGroup = new MenuItem(kind == NodeKind.GROUP ? "添加子连接组" : "添加顶级连接组");
+            addGroup.setOnAction(e -> promptAddGroup(meta == null ? 0L : meta.groupId));
+
             MenuItem newConnection = new MenuItem("新建连接");
             newConnection.setOnAction(e -> {
-                if (kind == NodeKind.GROUP) {
-                    pendingGroupName = ((GroupMeta) treeItem.getGraphic().getUserData()).name;
+                if (meta != null) {
+                    pendingGroupId = meta.groupId;
                 }
                 showView("新建数据库连接", FXMLPage.NEW_CONNECTION.getFxml());
             });
             contextMenu.getItems().addAll(addGroup, newConnection);
-            if (kind == NodeKind.GROUP) {
+
+            if (meta != null) {
+                boolean isDefault = isDefaultGroup(meta);
                 MenuItem renameGroup = new MenuItem("重命名组");
-                renameGroup.setOnAction(e -> promptRenameGroup(treeItem));
+                renameGroup.setDisable(isDefault);
+                renameGroup.setOnAction(e -> promptRenameGroup(meta.groupId));
+
                 MenuItem deleteGroup = new MenuItem("删除组");
-                deleteGroup.setOnAction(e -> confirmDeleteGroup(treeItem));
+                deleteGroup.setDisable(isDefault);
+                deleteGroup.setOnAction(e -> confirmDeleteGroup(meta));
+
                 contextMenu.getItems().addAll(new SeparatorMenuItem(), renameGroup, deleteGroup);
             } else {
                 MenuItem refresh = new MenuItem("刷新列表");
@@ -310,9 +400,9 @@ public class DatabaseListController extends BaseFxController {
         return contextMenu;
     }
 
-    private void promptAddGroup() {
+    private void promptAddGroup(Long parentId) {
         TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("添加连接组");
+        dialog.setTitle(parentId != null && parentId > 0 ? "添加子连接组" : "添加顶级连接组");
         dialog.setHeaderText(null);
         dialog.setContentText("请输入连接组名称：");
         Optional<String> result = dialog.showAndWait();
@@ -325,19 +415,20 @@ public class DatabaseListController extends BaseFxController {
             return;
         }
         try {
-            dbGroupService.saveGroup(name);
+            dbGroupService.saveGroup(name, parentId);
             loadLeftDBTree();
         } catch (Exception e) {
             AlertUtils.showErrorAlert(e.getMessage());
         }
     }
 
-    private void promptRenameGroup(TreeItem<String> treeItem) {
-        String oldName = ((GroupMeta) treeItem.getGraphic().getUserData()).name;
-        if (DEFAULT_GROUP.equals(oldName)) {
+    private void promptRenameGroup(Long groupId) {
+        DbGroupVO group = dbGroupService.findGroupById(groupId);
+        if (group == null || DEFAULT_GROUP.equals(group.getName())) {
             AlertUtils.showWarnAlert("默认连接组不能重命名");
             return;
         }
+        String oldName = group.getName();
         TextInputDialog dialog = new TextInputDialog(oldName);
         dialog.setTitle("重命名连接组");
         dialog.setHeaderText(null);
@@ -355,25 +446,24 @@ public class DatabaseListController extends BaseFxController {
             return;
         }
         try {
-            dbGroupService.renameGroup(oldName, newName);
+            dbGroupService.renameGroup(groupId, newName);
             loadLeftDBTree();
         } catch (Exception e) {
             AlertUtils.showErrorAlert(e.getMessage());
         }
     }
 
-    private void confirmDeleteGroup(TreeItem<String> treeItem) {
-        String groupName = ((GroupMeta) treeItem.getGraphic().getUserData()).name;
-        if (DEFAULT_GROUP.equals(groupName)) {
+    private void confirmDeleteGroup(GroupMeta meta) {
+        if (isDefaultGroup(meta)) {
             AlertUtils.showWarnAlert("默认连接组不能删除");
             return;
         }
         Alert alert = AlertUtils.buildConfirmationAlert(
-                "确定删除连接组「" + groupName + "」吗？\n组内连接将移入「未分组」，不会被删除。");
+                "确定删除连接组「" + meta.name + "」吗？\n子连接组与组内连接将上移一级，不会被删除。");
         Optional<ButtonType> result = alert.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
             try {
-                dbGroupService.deleteGroup(groupName);
+                dbGroupService.deleteGroup(meta.groupId);
                 loadLeftDBTree();
             } catch (Exception e) {
                 AlertUtils.showErrorAlert(e.getMessage());
@@ -381,10 +471,22 @@ public class DatabaseListController extends BaseFxController {
         }
     }
 
-    public String consumePendingGroupName() {
-        String name = pendingGroupName;
-        pendingGroupName = null;
-        return name;
+    public Long consumePendingGroupId() {
+        Long groupId = pendingGroupId;
+        pendingGroupId = null;
+        return groupId;
+    }
+
+    private void displayAllExpandedTables(TreeItem<String> item) {
+        if (item == null) {
+            return;
+        }
+        if (nodeKind(item) == NodeKind.CONNECTION && item.isExpanded()) {
+            displayTables(item);
+        }
+        for (TreeItem<String> child : item.getChildren()) {
+            displayAllExpandedTables(child);
+        }
     }
 
     private void displayTables(TreeItem<String> treeItem) {
@@ -443,51 +545,132 @@ public class DatabaseListController extends BaseFxController {
 
     public void loadLeftDBTree() {
         TreeItem<String> rootTreeItem = leftDBTree.getRoot();
+        recordCollapsedGroups(rootTreeItem);
         rootTreeItem.getChildren().clear();
         try {
+            List<DbGroupVO> groups = dbGroupService.findAll();
             List<DbSourceVO> sources = dbSourceService.findAll();
-            List<DbGroupVO> dbGroups = dbGroupService.findAll();
-            Map<Long, String> groupNames = CollUtil.isEmpty(dbGroups)
-                    ? Collections.emptyMap()
-                    : dbGroups.stream().collect(Collectors.toMap(DbGroupVO::getId, DbGroupVO::getName));
-            Map<Long, List<DbSourceVO>> groupedSources = new LinkedHashMap<>();
-            for (Long groupId : groupNames.keySet()) {
-                groupedSources.put(groupId, new ArrayList<>());
-            }
-            for (DbSourceVO dbSourceVO : sources) {
-                DbGroupVO defaultGroup = dbGroupService.defaultGroup();
-                Long groupId = dbSourceVO.getGroupId() == null ? defaultGroup.getId() : dbSourceVO.getGroupId();
-                groupedSources.computeIfAbsent(groupId, key -> new ArrayList<>()).add(dbSourceVO);
-            }
-            for (Map.Entry<Long, List<DbSourceVO>> entry : groupedSources.entrySet()) {
-                Long groupId = entry.getKey();
-                String groupName = groupNames.getOrDefault(groupId, DEFAULT_GROUP);
-                List<DbSourceVO> groupSources = entry.getValue();
-                TreeItem<String> groupItem = new TreeItem<>();
-                groupItem.setValue(groupName + "  (" + groupSources.size() + ")");
-                ImageView groupImage = new ImageView("static/icons/database.png");
-                groupImage.setFitHeight(16);
-                groupImage.setFitWidth(16);
-                groupImage.setUserData(new GroupMeta(groupId, groupName));
-                groupItem.setGraphic(groupImage);
-                groupItem.setExpanded(true);
-                rootTreeItem.getChildren().add(groupItem);
+            DbGroupVO defaultGroup = dbGroupService.defaultGroup();
+            long defaultGroupId = defaultGroup == null ? 1L : defaultGroup.getId();
 
-                for (DbSourceVO dbSourceVO : groupSources) {
-                    TreeItem<String> treeItem = new TreeItem<>();
-                    treeItem.setValue(dbSourceVO.getName());
-                    ImageView dbImage = new ImageView("static/icons/computer.png");
-                    dbImage.setFitHeight(16);
-                    dbImage.setFitWidth(16);
-                    dbImage.setUserData(DataSourceUtils.getDataSource(dbSourceVO));
-                    treeItem.setGraphic(dbImage);
-                    groupItem.getChildren().add(treeItem);
+            Map<Long, DbGroupVO> groupById = new LinkedHashMap<>();
+            Map<Long, List<DbGroupVO>> childGroups = new HashMap<>();
+            Map<Long, List<DbSourceVO>> sourcesByGroup = new HashMap<>();
+            for (DbGroupVO group : groups) {
+                if (group.getId() == null) {
+                    continue;
                 }
+                groupById.put(group.getId(), group);
+                long parentId = group.getParentId() == null ? 0L : group.getParentId();
+                childGroups.computeIfAbsent(parentId, key -> new ArrayList<>()).add(group);
+            }
+            for (DbSourceVO source : sources) {
+                long groupId = source.getGroupId() == null ? defaultGroupId : source.getGroupId();
+                if (!groupById.containsKey(groupId)) {
+                    groupId = defaultGroupId;
+                }
+                sourcesByGroup.computeIfAbsent(groupId, key -> new ArrayList<>()).add(source);
+            }
+
+            // 递归统计每个组（含所有后代组）的连接总数
+            Map<Long, Integer> totalCounts = new HashMap<>();
+            for (Long groupId : groupById.keySet()) {
+                countSourcesRecursive(groupId, groupById, childGroups, sourcesByGroup, totalCounts, new HashSet<>());
+            }
+
+            // 顶级组：parent_id = 0 或父组不存在（防御脏数据）
+            List<DbGroupVO> topGroups = new ArrayList<>();
+            for (DbGroupVO group : groups) {
+                long parentId = group.getParentId() == null ? 0L : group.getParentId();
+                if (parentId == 0L || !groupById.containsKey(parentId)) {
+                    topGroups.add(group);
+                }
+            }
+            for (DbGroupVO group : topGroups) {
+                rootTreeItem.getChildren().add(
+                        buildGroupItem(group, groupById, childGroups, sourcesByGroup, totalCounts));
             }
         } catch (Exception e) {
             log.error("connect db failed, reason", e);
             AlertUtils.showErrorAlert(e.getMessage() + "\n" + ExceptionUtils.getStackTrace(e));
         }
+    }
+
+    private void recordCollapsedGroups(TreeItem<String> item) {
+        collapsedGroupIds.clear();
+        collectCollapsedGroups(item);
+    }
+
+    private void collectCollapsedGroups(TreeItem<String> item) {
+        if (item == null) {
+            return;
+        }
+        if (nodeKind(item) == NodeKind.GROUP) {
+            GroupMeta meta = (GroupMeta) item.getGraphic().getUserData();
+            if (!item.isExpanded()) {
+                collapsedGroupIds.add(meta.groupId);
+            }
+        }
+        for (TreeItem<String> child : item.getChildren()) {
+            collectCollapsedGroups(child);
+        }
+    }
+
+    private int countSourcesRecursive(Long groupId, Map<Long, DbGroupVO> groupById,
+                                      Map<Long, List<DbGroupVO>> childGroups,
+                                      Map<Long, List<DbSourceVO>> sourcesByGroup,
+                                      Map<Long, Integer> totalCounts, Set<Long> visiting) {
+        if (totalCounts.containsKey(groupId)) {
+            return totalCounts.get(groupId);
+        }
+        if (!visiting.add(groupId)) {
+            return 0;
+        }
+        int count = sourcesByGroup.getOrDefault(groupId, Collections.emptyList()).size();
+        for (DbGroupVO child : childGroups.getOrDefault(groupId, Collections.emptyList())) {
+            if (child.getId() != null && groupById.containsKey(child.getId())) {
+                count += countSourcesRecursive(child.getId(), groupById, childGroups, sourcesByGroup, totalCounts, visiting);
+            }
+        }
+        visiting.remove(groupId);
+        totalCounts.put(groupId, count);
+        return count;
+    }
+
+    private TreeItem<String> buildGroupItem(DbGroupVO group, Map<Long, DbGroupVO> groupById,
+                                            Map<Long, List<DbGroupVO>> childGroups,
+                                            Map<Long, List<DbSourceVO>> sourcesByGroup,
+                                            Map<Long, Integer> totalCounts) {
+        Long groupId = group.getId();
+        long parentId = group.getParentId() == null ? 0L : group.getParentId();
+        TreeItem<String> groupItem = new TreeItem<>();
+        int total = totalCounts.getOrDefault(groupId, 0);
+        groupItem.setValue(group.getName() + "  (" + total + ")");
+        ImageView groupImage = new ImageView("static/icons/database.png");
+        groupImage.setFitHeight(16);
+        groupImage.setFitWidth(16);
+        groupImage.setUserData(new GroupMeta(groupId, group.getName(), parentId));
+        groupItem.setGraphic(groupImage);
+        groupItem.setExpanded(!collapsedGroupIds.contains(groupId));
+
+        // 子组在前，直属连接在后，二者可同时存在
+        for (DbGroupVO child : childGroups.getOrDefault(groupId, Collections.emptyList())) {
+            if (child.getId() != null && groupById.containsKey(child.getId())) {
+                groupItem.getChildren().add(
+                        buildGroupItem(child, groupById, childGroups, sourcesByGroup, totalCounts));
+            }
+        }
+        for (DbSourceVO dbSourceVO : sourcesByGroup.getOrDefault(groupId, Collections.emptyList())) {
+            TreeItem<String> treeItem = new TreeItem<>();
+            treeItem.setValue(dbSourceVO.getName());
+            ImageView dbImage = new ImageView("static/icons/computer.png");
+            dbImage.setFitHeight(16);
+            dbImage.setFitWidth(16);
+            dbImage.setUserData(DataSourceUtils.getDataSource(dbSourceVO));
+            treeItem.setGraphic(dbImage);
+            groupItem.getChildren().add(treeItem);
+        }
+        return groupItem;
     }
 
 }

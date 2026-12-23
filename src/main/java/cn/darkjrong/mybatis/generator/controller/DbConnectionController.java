@@ -20,7 +20,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.URL;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.ResourceBundle;
+
+import static cn.darkjrong.mybatis.generator.common.constants.Constant.DEFAULT_GROUP;
 
 /**
  * DB 连接控制器
@@ -65,11 +69,15 @@ public class DbConnectionController extends BaseFxController {
 
     private Long primayKey;
 
+    /** 连接组层级路径 -> 组ID */
+    private final Map<String, Long> groupPathToId = new LinkedHashMap<>();
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        groupChoice.getItems().setAll(dbGroupService.findGroupNames());
-        String pendingGroup = databaseListController.consumePendingGroupName();
-        groupChoice.setValue(StrUtil.isNotBlank(pendingGroup) ? pendingGroup : "未分组");
+        refreshGroupChoices();
+        Long pendingGroupId = databaseListController.consumePendingGroupId();
+        groupChoice.setValue(pendingGroupId != null
+                ? dbGroupService.findGroupPath(pendingGroupId) : DEFAULT_GROUP);
 //        dbTypeChoice.setOnAction(event -> {
 //            String selectedItem = dbTypeChoice.getSelectionModel().getSelectedItem();
 //            log.info("The database type is currently selected 【{}】 ", selectedItem);
@@ -158,12 +166,17 @@ public class DbConnectionController extends BaseFxController {
         dbSourceDTO.setSchemaName(schema);
         dbSourceDTO.setUsername(userName);
         dbSourceDTO.setPassword(password);
-        String groupName = groupChoice.getValue();
-        if (StrUtil.isBlank(groupName) && groupChoice.getEditor() != null) {
-            groupName = groupChoice.getEditor().getText();
+        String groupPath = groupChoice.getValue();
+        if (StrUtil.isBlank(groupPath) && groupChoice.getEditor() != null) {
+            groupPath = groupChoice.getEditor().getText();
         }
-        DbGroupVO dbGroupVO = dbGroupService.findGroupIdByName(groupName, true);
-        dbSourceDTO.setGroupId(dbGroupVO.getId());
+        Long groupId = groupPathToId.get(StrUtil.isBlank(groupPath) ? DEFAULT_GROUP : groupPath.trim());
+        if (groupId == null) {
+            // 输入了新的组名，自动创建顶级连接组
+            DbGroupVO dbGroupVO = dbGroupService.findGroupIdByName(groupPath, true);
+            groupId = dbGroupVO.getId();
+        }
+        dbSourceDTO.setGroupId(groupId);
 
         try {
             if (isUpdate && !isCopy) {
@@ -205,10 +218,17 @@ public class DbConnectionController extends BaseFxController {
         dbTypeChoice.setValue(config.getDbType().name());
         databaseField.setText(config.getDatabaseName());
         schemaField.setText(config.getSchemaName());
-        groupChoice.getItems().setAll(dbGroupService.findGroupNames());
+        refreshGroupChoices();
+        groupChoice.setValue(dbGroupService.findGroupPath(config.getGroupId()));
+    }
 
-        DbGroupVO dbGroupVO = dbGroupService.findGroupById(config.getGroupId());
-        groupChoice.setValue(dbGroupVO.getName());
+    private void refreshGroupChoices() {
+        groupPathToId.clear();
+        Map<Long, String> paths = dbGroupService.findGroupPaths();
+        for (Map.Entry<Long, String> entry : paths.entrySet()) {
+            groupPathToId.putIfAbsent(entry.getValue(), entry.getKey());
+        }
+        groupChoice.getItems().setAll(paths.values());
     }
 
 }

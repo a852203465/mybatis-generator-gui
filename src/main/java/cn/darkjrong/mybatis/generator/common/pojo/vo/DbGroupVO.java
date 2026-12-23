@@ -27,4 +27,9 @@ public class DbGroupVO {
      */
     private Integer sort;
 
+    /**
+     * 父连接组ID，0 表示顶级组
+     */
+    private Long parentId;
+
 }

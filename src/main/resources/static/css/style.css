@@ -293,3 +293,11 @@
     -fx-border-color: #2f6fb0;
     -fx-border-width: 0 0 1 0;
 }
+.left-db-tree .tree-cell.db-group-dragging {
+    -fx-opacity: 0.45;
+}
+.left-db-tree .tree-cell.db-group-drop-reject {
+    -fx-background-color: #ffe5e5;
+    -fx-border-color: #d9534f;
+    -fx-border-width: 0 0 1 0;
+}

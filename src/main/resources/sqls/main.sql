@@ -32,10 +32,11 @@ CREATE TABLE IF NOT EXISTS "db_group" (
     "id" INTEGER(20) NOT NULL,
     "name" TEXT NOT NULL,
     "sort" INTEGER,
+    "parent_id" INTEGER(20) DEFAULT 0,
     PRIMARY KEY ("id")
 );
 
-INSERT OR IGNORE INTO "db_group" ("id", "name", "sort") VALUES (1, '未分组', 0);
+INSERT OR IGNORE INTO "db_group" ("id", "name", "sort", "parent_id") VALUES (1, '未分组', 0, 0);
 
 -- ----------------------------
 -- Table structure for generator_config_info

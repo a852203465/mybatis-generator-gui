@@ -17,5 +17,8 @@ public class Constant {
     /** 拖拽连接时的剪贴板内容前缀，用于区分拖拽来源 */
     public static final String DRAG_CONNECTION_PREFIX = "mggui-db-connection:";
 
+    /** 拖拽连接组时的剪贴板内容前缀 */
+    public static final String DRAG_GROUP_PREFIX = "mggui-db-group:";
+
 
 }

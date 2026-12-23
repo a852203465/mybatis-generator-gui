@@ -71,12 +71,19 @@ public class DbInitServiceImpl implements DbInitService {
     private void initGroupSchema() {
         try {
             jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS db_group "
-                    + "(id INTEGER(20) NOT NULL PRIMARY KEY, name TEXT NOT NULL, sort INTEGER)");
+                    + "(id INTEGER(20) NOT NULL PRIMARY KEY, name TEXT NOT NULL, sort INTEGER, "
+                    + "parent_id INTEGER(20) DEFAULT 0)");
         } catch (DataAccessException e) {
             log.warn("初始化连接组表失败: {}", e.getMessage());
         }
         try {
-            jdbcTemplate.execute("INSERT OR IGNORE INTO db_group (id, name, sort) VALUES (1, '未分组', 0)");
+            jdbcTemplate.execute("ALTER TABLE db_group ADD COLUMN parent_id INTEGER(20) DEFAULT 0");
+        } catch (DataAccessException e) {
+            log.debug("db_group.parent_id 已存在，跳过加列");
+        }
+        try {
+            jdbcTemplate.execute("INSERT OR IGNORE INTO db_group (id, name, sort, parent_id) VALUES (1, '未分组', 0, 0)");
+            jdbcTemplate.execute("UPDATE db_group SET parent_id = 0 WHERE parent_id IS NULL OR id = 1");
         } catch (DataAccessException e) {
             log.warn("初始化默认连接组失败: {}", e.getMessage());
         }

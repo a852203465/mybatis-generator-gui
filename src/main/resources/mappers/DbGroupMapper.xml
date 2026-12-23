@@ -6,19 +6,21 @@
         <id column="id" property="id"/>
         <result column="name" property="name"/>
         <result column="sort" property="sort"/>
+        <result column="parent_id" property="parentId"/>
     </resultMap>
 
     <sql id="Base_Column_List">
         id,
         name,
-        sort
+        sort,
+        parent_id
     </sql>
 
     <select id="findAll" resultMap="BaseResultMap">
         SELECT
             <include refid="Base_Column_List"/>
         FROM db_group
-        ORDER BY CASE WHEN name = '未分组' THEN 1 ELSE 0 END, sort, name
+        ORDER BY CASE WHEN id = 1 THEN 1 ELSE 0 END, COALESCE(parent_id, 0), sort, name
     </select>
 
     <select id="findById" resultMap="BaseResultMap">
@@ -42,11 +44,30 @@
         WHERE LOWER(name) = LOWER(#{name,jdbcType=VARCHAR})
     </select>
 
+    <select id="findByNameIgnoreCaseAndParent" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM db_group
+        WHERE LOWER(name) = LOWER(#{name,jdbcType=VARCHAR})
+          AND COALESCE(parent_id, 0) = #{parentId,jdbcType=BIGINT}
+    </select>
+
     <update id="updateName">
         UPDATE db_group
         SET name = #{name,jdbcType=VARCHAR}
         WHERE id = #{id,jdbcType=BIGINT}
     </update>
 
+    <update id="updateParentId">
+        UPDATE db_group
+        SET parent_id = #{parentId,jdbcType=BIGINT}
+        WHERE id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <update id="updateChildrenParentId">
+        UPDATE db_group
+        SET parent_id = #{newParentId,jdbcType=BIGINT}
+        WHERE COALESCE(parent_id, 0) = #{oldParentId,jdbcType=BIGINT}
+    </update>
 
 </mapper>

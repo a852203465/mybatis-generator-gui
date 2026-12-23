@@ -16,6 +16,7 @@ public class MybatisGeneratorApplicationRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        log.info("Mybatis Generator GUI Start...");
         dbInitService.initSchema();
         dbInitService.initDefaultGroup();
     }
