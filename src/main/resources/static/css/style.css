@@ -168,6 +168,24 @@
     -fx-background-radius: 8;
     -fx-border-radius: 8;
 }
+/* 右侧「目录 / 包名」配置区：内容超高时上下滚动，避免标题溢出卡片 */
+.form-scroll {
+    -fx-background: transparent;
+    -fx-background-color: #ffffff;
+    -fx-padding: 0;
+}
+.form-scroll .viewport {
+    -fx-background-color: transparent;
+}
+.form-scroll > .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0 3 0 0;
+}
+.form-scroll > .scroll-bar:vertical .thumb {
+    -fx-background-color: #cfd6df;
+    -fx-background-radius: 4;
+}
 .card-title {
     -fx-font-size: 12px;
     -fx-font-weight: 600;
