@@ -35,7 +35,7 @@
         ${table.fieldNames}
     </sql>
 #end
-
+    #if(${superServiceImplClass} == 'BaseServiceImpl')
     <select id="find${entity}" resultMap="BaseResultMap">
         select
             <include refid="Base_Column_List"/>
@@ -67,7 +67,7 @@
             #end
         </where>
     </select>
-
+    #end
 
 
 

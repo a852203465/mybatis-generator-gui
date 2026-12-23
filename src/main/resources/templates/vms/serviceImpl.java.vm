@@ -4,7 +4,6 @@ import ${package.Entity}.${entity};
 import ${package.Mapper}.${table.mapperName};
 import ${package.Service}.${table.serviceName};
 
-
 #if(${superServiceImplClass} == 'BaseServiceImpl')
 import ${package.Vo}.${entity}VO;
 import ${package.Query}.${entity}Query;
