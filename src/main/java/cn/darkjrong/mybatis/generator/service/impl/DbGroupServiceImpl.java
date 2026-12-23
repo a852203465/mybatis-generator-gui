@@ -263,15 +263,11 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
     }
 
     private boolean isDefaultGroup(DbGroup group) {
-        return group != null && (DEFAULT_GROUP.equals(group.getName()) || ObjectUtil.equals(group.getId(), 1L));
+        return group != null && DEFAULT_GROUP.equals(group.getName());
     }
 
     private DbGroup getDefaultGroup() {
-        DbGroup group = dbGroupMapper.findByName(DEFAULT_GROUP);
-        if (group == null) {
-            group = dbGroupMapper.findById(1L);
-        }
-        return group;
+        return dbGroupMapper.findByName(DEFAULT_GROUP);
     }
 
 }
