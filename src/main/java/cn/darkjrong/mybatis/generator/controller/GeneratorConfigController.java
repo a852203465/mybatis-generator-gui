@@ -22,6 +22,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -38,13 +39,22 @@ public class GeneratorConfigController extends BaseFxController {
     private TableView<GeneratorConfig> configTable;
 
     @FXML
+    private TableColumn<GeneratorConfig, Integer> idColumn;
+
+    @FXML
     private TableColumn<GeneratorConfig, String> nameColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> codeColumn;
 
     @FXML
     private TableColumn<GeneratorConfig, String> projectFolderColumn;
 
     @FXML
     private TableColumn<GeneratorConfig, String> authorColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> javaSourcePathColumn;
 
     @FXML
     private TableColumn<GeneratorConfig, String> parentFolderColumn;
@@ -56,7 +66,46 @@ public class GeneratorConfigController extends BaseFxController {
     private TableColumn<GeneratorConfig, String> mapperPackageColumn;
 
     @FXML
+    private TableColumn<GeneratorConfig, String> mapperSuffixNameColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> javaResourcePathColumn;
+
+    @FXML
     private TableColumn<GeneratorConfig, String> xmlMapperPackageColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> genVoColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> genBaeServiceColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> genDtoColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> genQueryColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> dtoPathColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> servicePathColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> voPathColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, String> queryPathColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> useLombokPluginColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> overrideXmlColumn;
+
+    @FXML
+    private TableColumn<GeneratorConfig, Integer> useSchemaPrefixColumn;
 
     @FXML
     private TableColumn<GeneratorConfig, Void> tableActionsColumn;
@@ -88,22 +137,23 @@ public class GeneratorConfigController extends BaseFxController {
         mapperPackageColumn.setCellFactory(TextFieldTableCell.forTableColumn());
         xmlMapperPackageColumn.setCellFactory(TextFieldTableCell.forTableColumn());
 
-        projectFolderColumn.setCellFactory(column -> {
-            return new TableCell<GeneratorConfig, String>() {
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty || item == null) {
-                        setText(null);
-                        setTooltip(null);
-                    } else {
-                        setText(item);
-                        Tooltip tooltip = new Tooltip(item);
-                        setTooltip(tooltip);
-                    }
-                }
-            };
-        });
+        projectFolderColumn.setCellFactory(column -> tooltipCell());
+        bindColumn(idColumn, "id", null);
+        bindColumn(codeColumn, "code", null);
+        bindColumn(javaSourcePathColumn, "javaSourcePath", null);
+        bindColumn(mapperSuffixNameColumn, "mapperSuffixName", null);
+        bindColumn(javaResourcePathColumn, "javaResourcePath", null);
+        bindColumn(dtoPathColumn, "dtoPath", null);
+        bindColumn(servicePathColumn, "servicePath", null);
+        bindColumn(voPathColumn, "voPath", null);
+        bindColumn(queryPathColumn, "queryPath", null);
+        bindColumn(genVoColumn, "genVo", GeneratorConfigController::yesNo);
+        bindColumn(genBaeServiceColumn, "genBaeService", GeneratorConfigController::yesNo);
+        bindColumn(genDtoColumn, "genDto", GeneratorConfigController::yesNo);
+        bindColumn(genQueryColumn, "genQuery", GeneratorConfigController::yesNo);
+        bindColumn(useLombokPluginColumn, "useLombokPlugin", GeneratorConfigController::yesNo);
+        bindColumn(overrideXmlColumn, "overrideXml", GeneratorConfigController::yesNo);
+        bindColumn(useSchemaPrefixColumn, "useSchemaPrefix", GeneratorConfigController::yesNo);
 
         tableActionsColumn.setCellFactory(column -> {
             return new TableCell<GeneratorConfig, Void>() {
@@ -147,6 +197,44 @@ public class GeneratorConfigController extends BaseFxController {
             generatorConfigInfoService.deleteGeneratorConfigInfoByCode(selectedGenConfig.getCode());
             refreshTableView();
         }
+    }
+
+    private TableCell<GeneratorConfig, String> tooltipCell() {
+        return new TableCell<GeneratorConfig, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setTooltip(null);
+                } else {
+                    setText(item);
+                    setTooltip(new Tooltip(item));
+                }
+            }
+        };
+    }
+
+    private <T> void bindColumn(TableColumn<GeneratorConfig, T> column, String property, Function<T, String> formatter) {
+        column.setCellValueFactory(new PropertyValueFactory<>(property));
+        column.setCellFactory(col -> new TableCell<GeneratorConfig, T>() {
+            @Override
+            protected void updateItem(T item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setTooltip(null);
+                } else {
+                    String text = formatter == null ? String.valueOf(item) : formatter.apply(item);
+                    setText(text);
+                    setTooltip(new Tooltip(text));
+                }
+            }
+        });
+    }
+
+    private static String yesNo(Integer value) {
+        return value != null && value == 1 ? "是" : "否";
     }
 
     public void refreshTableView() {

@@ -6,7 +6,6 @@ import com.github.spring.boot.javafx.stereotype.ViewController;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,21 +41,14 @@ public class MainController extends BaseFxController {
     public void initialize(URL location, ResourceBundle resources) {
         // 左侧数据库树保持固定宽度，窗口放大时新增宽度全部分配给右侧配置区
         SplitPane.setResizableWithParent(databaseList, false);
-        mainSplitPane.setDividerPositions(0.22);
+        mainSplitPane.setDividerPositions(0.297);
 
-        ImageView dbImage = new ImageView("static/icons/computer.png");
-        dbImage.setFitHeight(40);
-        dbImage.setFitWidth(40);
-        connectionLabel.setGraphic(dbImage);
         connectionLabel.setOnMouseClicked(event -> {
             showView("新建数据库连接", FXMLPage.NEW_CONNECTION.getFxml());
         });
-        ImageView configImage = new ImageView("static/icons/config-list.png");
-        configImage.setFitHeight(40);
-        configImage.setFitWidth(40);
-        configLabel.setGraphic(configImage);
         configLabel.setOnMouseClicked(event -> {
-            showView("配置", FXMLPage.GENERATOR_CONFIG.getFxml());
+            BaseFxController configController = showView("配置", FXMLPage.GENERATOR_CONFIG.getFxml());
+            configController.getDialogStage().setResizable(true);
         });
 	}
 

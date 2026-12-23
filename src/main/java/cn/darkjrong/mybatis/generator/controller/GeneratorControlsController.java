@@ -32,12 +32,13 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.awt.*;
+import java.awt.Desktop;
 import java.io.File;
 import java.net.URL;
 import java.nio.file.Files;
@@ -116,6 +117,12 @@ public class GeneratorControlsController extends BaseFxController {
 
     @FXML
     private TableView<SelectedTable> selectedTableListView;
+
+    @FXML
+    private Label selectedCountLabel;
+
+    @FXML
+    private SplitPane treeConfigSplitPane;
 
     @FXML
     private TableColumn<SelectedTable, String> tableNameColumn;
@@ -202,6 +209,72 @@ public class GeneratorControlsController extends BaseFxController {
         });
 
         initPathConfig();
+        initWorkspaceView();
+    }
+
+    private void initWorkspaceView() {
+        // 项目目录树宽度由分隔条拖动决定，窗口缩放时保持拖动后的宽度
+        if (treeConfigSplitPane != null && !treeConfigSplitPane.getItems().isEmpty()) {
+            SplitPane.setResizableWithParent(treeConfigSplitPane.getItems().get(0), false);
+            treeConfigSplitPane.setDividerPositions(0.48);
+        }
+        // 空表占位提示
+        Label title = new Label("还没有选择数据表");
+        title.getStyleClass().add("empty-title");
+        Label hint = new Label("从左侧数据库树双击表名添加，或点击下方按钮快速选择");
+        hint.getStyleClass().add("empty-hint");
+        hint.setWrapText(true);
+        Button link = new Button("前往选择表 →");
+        link.getStyleClass().add("empty-link");
+        link.setOnAction(event -> showSelectTableHint());
+        VBox placeholder = new VBox(6, title, hint, link);
+        placeholder.setAlignment(Pos.CENTER);
+        placeholder.getStyleClass().add("empty-placeholder");
+        selectedTableListView.setPlaceholder(placeholder);
+        updateSelectedCount();
+    }
+
+    private void updateSelectedCount() {
+        if (selectedCountLabel != null) {
+            int size = selectedTableListView.getItems() == null ? 0 : selectedTableListView.getItems().size();
+            selectedCountLabel.setText(String.valueOf(size));
+        }
+    }
+
+    @FXML
+    public void clearSelectedTables() {
+        selectedTables.clear();
+        selectedTableListView.getItems().clear();
+        updateSelectedCount();
+    }
+
+    @FXML
+    public void showSelectTableHint() {
+        AlertUtils.showInfoAlert("请在左侧数据源树中展开连接，双击表名即可添加到已选列表");
+    }
+
+    @FXML
+    public void expandAllTree() {
+        expandTree(projectDirTreeView.getRoot(), true);
+    }
+
+    @FXML
+    public void collapseAllTree() {
+        TreeItem<String> root = projectDirTreeView.getRoot();
+        if (root != null) {
+            root.setExpanded(false);
+            expandTree(root, false);
+        }
+    }
+
+    private void expandTree(TreeItem<String> item, boolean expanded) {
+        if (item == null) {
+            return;
+        }
+        item.setExpanded(expanded);
+        for (TreeItem<String> child : item.getChildren()) {
+            expandTree(child, expanded);
+        }
     }
 
     private void initPathConfig() {
@@ -483,6 +556,7 @@ public class GeneratorControlsController extends BaseFxController {
             }
             selectedTableListView.getItems().clear();
             selectedTables.clear();
+            updateSelectedCount();
             projectFolderField.clear();
             parentFolderField.clear();
             AlertUtils.showInfoAlert("生成成功");
@@ -596,6 +670,7 @@ public class GeneratorControlsController extends BaseFxController {
             return;
         }
         selectedTableListView.setItems(FXCollections.observableList(CollectionUtil.newArrayList(selectedTables)));
+        updateSelectedCount();
     }
 
 
@@ -639,6 +714,7 @@ public class GeneratorControlsController extends BaseFxController {
         log.info("delete selectedTable: {}", selectedTable);
         table.getItems().remove(selectedTable);
         selectedTables.removeIf(selected -> selected.equals(selectedTable));
+        updateSelectedCount();
     }
 
     /**

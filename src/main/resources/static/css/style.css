@@ -101,3 +101,174 @@
 .project-dir-tree .tree-cell.config-path-cell:selected {
     -fx-text-fill: #1f4e79;
 }
+
+/* ===== 整体页面优化设计：顶栏 / 卡片 / 可拖动分栏 ===== */
+.button {
+    -fx-font-size: 12px;
+}
+
+.topbar {
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent transparent #e3e6ea transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.app-logo {
+    -fx-background-color: #e6f7f3;
+    -fx-text-fill: #0f9d85;
+    -fx-border-color: #b6e7de;
+    -fx-border-width: 1;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-pref-width: 30;
+    -fx-pref-height: 30;
+    -fx-alignment: center;
+    -fx-font-size: 15px;
+    -fx-font-weight: 600;
+}
+.app-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #1c2430;
+}
+.app-subtitle {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8a94a4;
+}
+.status-pill {
+    -fx-background-color: #eaf7e3;
+    -fx-text-fill: #4d8a2a;
+    -fx-border-color: #cbe7b9;
+    -fx-border-width: 1;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 11px;
+}
+.top-btn {
+    -fx-background-color: #f5f6f8;
+    -fx-text-fill: #333b47;
+    -fx-border-color: #dfe3e8;
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 5 11 5 11;
+    -fx-font-size: 11px;
+}
+.top-btn:hover {
+    -fx-background-color: #eceff3;
+}
+
+.workspace-root {
+    -fx-background-color: #f4f6f8;
+}
+.card {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e3e6ea;
+    -fx-border-width: 1;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+.card-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #1c2430;
+}
+.count-badge {
+    -fx-background-color: #f0f2f5;
+    -fx-text-fill: #667085;
+    -fx-border-color: #e3e6ea;
+    -fx-border-width: 1;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-padding: 0 7 0 7;
+    -fx-font-size: 10.5px;
+}
+.field-label {
+    -fx-text-fill: #667085;
+    -fx-font-size: 11px;
+}
+.sec-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #1c2430;
+    -fx-border-color: transparent transparent transparent #0f9d85;
+    -fx-border-width: 0 0 0 3;
+    -fx-padding: 0 0 0 8;
+}
+.sec-title-plain {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #1c2430;
+}
+.form-hint, .tree-hint {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: #8a94a4;
+}
+.app-btn {
+    -fx-background-color: #f5f6f8;
+    -fx-text-fill: #344054;
+    -fx-border-color: #dfe3e8;
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-font-size: 11px;
+}
+.app-btn:hover {
+    -fx-background-color: #eceff3;
+}
+.app-btn-small {
+    -fx-background-color: #f5f6f8;
+    -fx-text-fill: #667085;
+    -fx-border-color: #dfe3e8;
+    -fx-border-width: 1;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 10.5px;
+}
+.app-btn-small:hover {
+    -fx-background-color: #eceff3;
+}
+.text-field, .table-view, .tree-view {
+    -fx-background-color: #fcfcfd;
+    -fx-border-color: #dfe3e8;
+}
+.table-view .column-header-background {
+    -fx-background-color: #f0f2f5;
+}
+.table-view .column-header {
+    -fx-background-color: #f0f2f5;
+    -fx-size: 30;
+}
+.empty-placeholder {
+    -fx-padding: 20 12 22 12;
+}
+.empty-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #1c2430;
+}
+.empty-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8a94a4;
+}
+.empty-link {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #0f9d85;
+    -fx-font-weight: 600;
+    -fx-font-size: 11px;
+    -fx-padding: 2 4 2 4;
+}
+.empty-link:hover {
+    -fx-underline: true;
+}
+/* 可拖动分隔条：细手柄提示可左右拖动 */
+.split-pane > .splitter {
+    -fx-padding: 0 3 0 3;
+    -fx-background-color: #f4f6f8;
+}
+.split-pane > .splitter:horizontal {
+    -fx-border-color: transparent #dfe3e8 transparent #dfe3e8;
+    -fx-border-width: 0 1 0 1;
+}
