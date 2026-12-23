@@ -68,9 +68,8 @@ public interface DbGroupService extends BaseService<DbGroup, DbGroup, DbGroupVO>
      *
      * @param name     组名称
      * @param parentId 父组ID，0 表示顶级组
-     * @return 新连接组ID
      */
-    long saveGroup(String name, Long parentId);
+    void saveGroup(String name, Long parentId);
 
     /**
      * 重命名连接组（按组名，兼容旧调用）

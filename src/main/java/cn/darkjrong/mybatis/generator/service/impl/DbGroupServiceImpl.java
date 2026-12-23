@@ -6,7 +6,6 @@ import cn.darkjrong.mybatis.generator.mapper.DbGroupMapper;
 import cn.darkjrong.mybatis.generator.service.DbGroupService;
 import cn.darkjrong.mybatis.generator.service.DbSourceService;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xdcplus.mp.service.impl.BaseServiceImpl;
@@ -15,12 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static cn.darkjrong.mybatis.generator.common.constants.Constant.DEFAULT_GROUP;
@@ -74,8 +68,12 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
         if (!createIfAbsent) {
             return this.objectConversion(getDefaultGroup());
         }
-        long id = insertGroup(groupName, 0L);
-        return this.objectConversion(dbGroupMapper.findById(id));
+        DbGroup dbGroup = new DbGroup();
+        dbGroup.setName(name);
+        dbGroup.setParentId(0L);
+        dbGroup.setSort(1);
+        this.save(dbGroup);
+        return this.objectConversion(dbGroup);
     }
 
     @Override
@@ -93,19 +91,22 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
     }
 
     @Override
-    public long saveGroup(String name, Long parentId) {
+    public void saveGroup(String name, Long parentId) {
         String groupName = normalizeName(name);
         if (DEFAULT_GROUP.equals(groupName)) {
             throw new RuntimeException("默认连接组已存在");
         }
-        long normalizedParentId = normalizeParentId(parentId);
-        if (normalizedParentId > 0 && dbGroupMapper.findById(normalizedParentId) == null) {
+        if (parentId > 0 && dbGroupMapper.findById(parentId) == null) {
             throw new RuntimeException("父连接组不存在");
         }
-        if (dbGroupMapper.findByNameIgnoreCaseAndParent(groupName, normalizedParentId) != null) {
+        if (dbGroupMapper.findByNameIgnoreCaseAndParent(groupName, parentId) != null) {
             throw new RuntimeException("同级下连接组【" + groupName + "】已存在");
         }
-        return insertGroup(groupName, normalizedParentId);
+        DbGroup group = new DbGroup();
+        group.setName(name);
+        group.setParentId(parentId);
+        group.setSort(1);
+        this.save(group);
     }
 
     @Override
@@ -133,7 +134,7 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
         if (DEFAULT_GROUP.equals(target)) {
             throw new RuntimeException("不能重命名为默认连接组");
         }
-        DbGroup exists = dbGroupMapper.findByNameIgnoreCaseAndParent(target, normalizeParentId(group.getParentId()));
+        DbGroup exists = dbGroupMapper.findByNameIgnoreCaseAndParent(target, group.getParentId());
         if (exists != null && !ObjectUtil.equals(exists.getId(), group.getId())) {
             throw new RuntimeException("同级下连接组【" + target + "】已存在");
         }
@@ -164,7 +165,7 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
         if (isDefaultGroup(group)) {
             throw new RuntimeException("默认连接组不能删除");
         }
-        long parentId = normalizeParentId(group.getParentId());
+        long parentId = group.getParentId();
         if (parentId > 0 && dbGroupMapper.findById(parentId) == null) {
             parentId = 0L;
         }
@@ -185,7 +186,7 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
         if (isDefaultGroup(group)) {
             throw new RuntimeException("默认连接组不能移动");
         }
-        long targetParentId = normalizeParentId(newParentId);
+        long targetParentId = newParentId;
         if (targetParentId == group.getId() || isDescendant(group.getId(), targetParentId)) {
             throw new RuntimeException("不能将连接组移动到自身或其子组下");
         }
@@ -214,7 +215,7 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
             if (current == null) {
                 return false;
             }
-            currentId = normalizeParentId(current.getParentId());
+            currentId = current.getParentId();
             if (ancestorId.equals(currentId)) {
                 return true;
             }
@@ -233,7 +234,7 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
         DbGroup current = group;
         while (current != null && visited.add(current.getId())) {
             names.add(current.getName());
-            long parentId = normalizeParentId(current.getParentId());
+            long parentId = current.getParentId();
             current = parentId > 0 ? dbGroupMapper.findById(parentId) : null;
         }
         Collections.reverse(names);
@@ -254,26 +255,11 @@ public class DbGroupServiceImpl extends BaseServiceImpl<DbGroupMapper, DbGroup, 
         return this.objectConversion(getDefaultGroup());
     }
 
-    private long insertGroup(String name, Long parentId) {
-        long id = IdUtil.getSnowflakeNextId();
-        DbGroup group = new DbGroup();
-        group.setId(id);
-        group.setName(name);
-        group.setParentId(normalizeParentId(parentId));
-        group.setSort(1);
-        dbGroupMapper.insert(group);
-        return id;
-    }
-
     private String normalizeName(String name) {
         if (StrUtil.isBlank(name)) {
             throw new RuntimeException("连接组名称不能为空");
         }
         return name.trim();
-    }
-
-    private long normalizeParentId(Long parentId) {
-        return ObjectUtil.isNull(parentId) || parentId <= 0 ? 0L : parentId;
     }
 
     private boolean isDefaultGroup(DbGroup group) {
