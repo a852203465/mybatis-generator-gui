@@ -88,7 +88,7 @@
                         <Label styleClass="tree-hint" text="蓝色加粗为当前配置项对应目录；单击目录回填当前选中的配置项" wrapText="true" />
                      </children>
                   </VBox>
-                  <ScrollPane fx:id="formScrollPane" fitToHeight="false" fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" minWidth="0.0" styleClass="card form-scroll" vbarPolicy="AS_NEEDED">
+                  <ScrollPane fitToHeight="false" fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" minWidth="0.0" styleClass="card form-scroll" vbarPolicy="AS_NEEDED">
                      <content>
                         <VBox minWidth="0.0" spacing="4.0" styleClass="form-content">
                            <padding>
@@ -203,9 +203,9 @@
                            </VBox.margin>
                         </Separator>
 
-                        <VBox fx:id="namingOptionsBox" spacing="4.0">
+                        <VBox spacing="4.0">
                            <children>
-                              <VBox fx:id="namingSection" minWidth="0.0" prefWidth="1.0" spacing="4.0">
+                              <VBox spacing="4.0">
                                  <children>
                                     <Label styleClass="sec-title" text="命名" />
                                     <HBox alignment="CENTER_LEFT" spacing="8.0">
@@ -216,10 +216,15 @@
                                     </HBox>
                                  </children>
                               </VBox>
-                              <VBox fx:id="optionsSection" minWidth="0.0" prefWidth="1.0" spacing="4.0">
+                              <Separator>
+                                 <VBox.margin>
+                                    <Insets top="2.0" bottom="2.0" />
+                                 </VBox.margin>
+                              </Separator>
+                              <VBox spacing="4.0">
                                  <children>
                                     <Label styleClass="sec-title" text="生成选项" />
-                                    <FlowPane fx:id="optionsFlowPane" alignment="CENTER_LEFT" columnHalignment="LEFT" hgap="12.0" orientation="HORIZONTAL" vgap="6.0">
+                                    <FlowPane alignment="CENTER_LEFT" columnHalignment="LEFT" hgap="12.0" orientation="HORIZONTAL" vgap="6.0">
                                        <children>
                                           <CheckBox fx:id="useLombokPlugin" mnemonicParsing="false" prefHeight="28.0" prefWidth="116.0" selected="true" text="LombokPlugin" />
                                           <CheckBox fx:id="overrideXML" mnemonicParsing="false" prefHeight="28.0" prefWidth="98.0" selected="true" text="覆盖原文件" />

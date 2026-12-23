@@ -24,8 +24,6 @@ import com.baomidou.mybatisplus.generator.config.rules.NamingStrategy;
 import com.github.spring.boot.javafx.stereotype.ViewController;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
@@ -33,9 +31,7 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import lombok.extern.slf4j.Slf4j;
@@ -129,17 +125,6 @@ public class GeneratorControlsController extends BaseFxController {
     private SplitPane treeConfigSplitPane;
 
     @FXML
-    private VBox namingOptionsBox;
-    @FXML
-    private VBox namingSection;
-    @FXML
-    private VBox optionsSection;
-    @FXML
-    private FlowPane optionsFlowPane;
-    @FXML
-    private ScrollPane formScrollPane;
-
-    @FXML
     private TableColumn<SelectedTable, String> tableNameColumn;
     @FXML
     private TableColumn<SelectedTable, String> tablePrefixNameColumn;
@@ -170,12 +155,6 @@ public class GeneratorControlsController extends BaseFxController {
     private final Set<TextField> echoedFields = new LinkedHashSet<>();
     private TextField activePathField;
     private boolean syncingPathValue;
-
-    /** 并列展示「命名 / 生成选项」的容器（5:5 等分） */
-    private final HBox namingOptionsRow = new HBox(12.0);
-    /** 命名与生成选项之间的分隔线：并列时为竖线，上下排列时为横线（与生成物目录 / 命名之间一致） */
-    private Separator namingOptionsSeparator;
-    private Boolean namingOptionsParallel;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -236,38 +215,6 @@ public class GeneratorControlsController extends BaseFxController {
         if (treeConfigSplitPane != null && !treeConfigSplitPane.getItems().isEmpty()) {
             SplitPane.setResizableWithParent(treeConfigSplitPane.getItems().get(0), false);
             treeConfigSplitPane.setDividerPositions(0.38);
-        }
-        // 命名与生成选项：宽屏 5:5 并列（HBox hgrow 均分），窄屏自动折为上下两行
-        if (formScrollPane != null && namingOptionsBox != null && namingSection != null && optionsSection != null) {
-            // Toolkit 就绪后再创建 Separator（Control 子类不能在字段初始化阶段创建）
-            namingOptionsSeparator = new Separator(Orientation.VERTICAL);
-            namingOptionsRow.setAlignment(Pos.TOP_LEFT);
-            HBox.setHgrow(namingSection, Priority.ALWAYS);
-            HBox.setHgrow(optionsSection, Priority.ALWAYS);
-            namingSection.setPrefWidth(1.0);
-            optionsSection.setPrefWidth(1.0);
-            formScrollPane.viewportBoundsProperty().addListener((obs, oldBounds, newBounds) -> {
-                double available = Math.max(200.0, newBounds.getWidth() - 4.0);
-                boolean parallel = available >= 560.0;
-                if (!Objects.equals(parallel, namingOptionsParallel)) {
-                    namingOptionsParallel = parallel;
-                    if (parallel) {
-                        namingOptionsSeparator.setOrientation(Orientation.VERTICAL);
-                        namingOptionsSeparator.setPadding(new Insets(0, 2, 0, 2));
-                        namingOptionsBox.getChildren().setAll(namingOptionsRow);
-                        namingOptionsRow.getChildren().setAll(namingSection, namingOptionsSeparator, optionsSection);
-                    } else {
-                        namingOptionsRow.getChildren().clear();
-                        namingOptionsSeparator.setOrientation(Orientation.HORIZONTAL);
-                        namingOptionsSeparator.setPadding(new Insets(2, 0, 2, 0));
-                        namingOptionsBox.getChildren().setAll(namingSection, namingOptionsSeparator, optionsSection);
-                    }
-                }
-                if (optionsFlowPane != null) {
-                    double sectionWidth = parallel ? (available - 28.0) / 2.0 : available;
-                    optionsFlowPane.setPrefWrapLength(Math.max(200.0, sectionWidth - 2.0));
-                }
-            });
         }
         // 空表占位提示
         Label title = new Label("还没有选择数据表");
